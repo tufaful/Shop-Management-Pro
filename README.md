@@ -73,6 +73,7 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 - [🛠 Technical Stack & Architecture](#-technical-stack--architecture)
 - [🖨️ Multi-Format Thermal & Invoice Print Engine](#️-multi-format-thermal--invoice-print-engine)
 - [📥 Installation & Deployment](#-installation--deployment)
+- [🔑 Default Login (If Setup Skipped)](#-default-login-if-setup-skipped)
 - [📱 Mobile App Support (PWA & Android APK)](#-mobile-app-support-pwa--android-apk)
 - [⌨️ Keyboard Shortcuts Guide](#️-keyboard-shortcuts-guide)
 - [🤝 Developer Contact & Support](#-developer-contact--support)
@@ -223,6 +224,23 @@ Deploy `index.html` to any static web hosting provider:
 - **Netlify:** Drag and drop the directory containing `index.html` into Netlify (as configured on [shopmanagementpro.netlify.app](https://shopmanagementpro.netlify.app/)).
 - **GitHub Pages:** Enable GitHub Pages in repository settings pointing to the root branch containing `index.html`.
 - **Vercel:** Connect the repository or run `vercel deploy` for instant edge hosting.
+
+---
+
+## 🔑 Default Login (If Setup Skipped)
+
+If you click **Skip** during the First-Run Setup Wizard, the application marks setup as complete, seeds two default local user accounts, and opens the Lock Screen.
+
+| Account / Display Name | Username | Default Password | Role & Access |
+| :--- | :--- | :--- | :--- |
+| **Owner** | `admin` | `admin` | `owner` — Full System Access |
+| **Cashier (Staff)** | `cashier` | `123456` | `cashier` — Counter & POS Access |
+
+### How to Sign In
+1. On the **Lock Screen**, select the desired user (**Owner** or **Cashier (Staff)**) from the **Select User** dropdown.
+2. Enter the matching default password above (`admin` for Owner, `123456` for Cashier) and click **Unlock & Login**.
+
+> **Security Notice:** Always change the default passwords immediately after your first login from **Settings → Security** or **Security & Users**.
 
 ---
 

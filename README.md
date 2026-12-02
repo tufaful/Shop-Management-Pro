@@ -247,7 +247,7 @@ If you click **Skip** during the First-Run Setup Wizard, the application marks s
 ## 📱 Mobile App Support (PWA & Android APK)
 
 - **Progressive Web App (PWA):** Open [https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/) in a mobile browser (Chrome/Safari) and tap **"Add to Home Screen"** to install it as a standalone app with offline icon launching.
-- **Android APK:** Wrap `index.html` using Capacitor, WebView, or WebToApp builder to build an installable Android `.apk` file for touch POS terminals and handheld devices.
+- **Android APK:** Wrap `index.html` using Capacitor, WebView, or [WebToApp](https://github.com/shiaho777/web-to-app) builder to build an installable Android `.apk` file for touch POS terminals and handheld devices.
 
 ---
 

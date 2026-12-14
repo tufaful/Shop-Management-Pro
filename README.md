@@ -73,6 +73,10 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 - [🛠 Technical Stack & Architecture](#-technical-stack--architecture)
 - [🖨️ Multi-Format Thermal & Invoice Print Engine](#️-multi-format-thermal--invoice-print-engine)
 - [📥 Installation & Deployment](#-installation--deployment)
+  - [🌟 1. Commercial Database & SaaS Roadmap (suggestion.md)](#-1-commercial-database--saas-architecture-guide-recommended-reading)
+  - [🌐 2. Live Web Version](#2-live-web-version-instant-access)
+  - [💻 3. Direct Local Offline Usage](#3-direct-local-offline-usage-easiest)
+  - [☁️ 4. Static Web Hosting](#4-static-web-hosting)
 - [🔑 Default Login (If Setup Skipped)](#-default-login-if-setup-skipped)
 - [📱 Mobile App Support (PWA & Android APK)](#-mobile-app-support-pwa--android-apk)
 - [⌨️ Keyboard Shortcuts Guide](#️-keyboard-shortcuts-guide)
@@ -87,6 +91,7 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 | :--- | :--- |
 | **Live Web App** | [https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/) |
 | **GitHub Repository** | [https://github.com/tufaful/shop-management-pro](https://github.com/tufaful/shop-management-pro) |
+| **Database & SaaS Guide** | [suggestion.md](suggestion.md) |
 | **Developer Profile** | [https://github.com/tufaful](https://github.com/tufaful) |
 | **Support Email** | [tufaful.inbox@gmail.com](mailto:tufaful.inbox@gmail.com) |
 | **WhatsApp Support** | [https://wa.me/tufaful](https://wa.me/tufaful) |
@@ -211,19 +216,58 @@ Shop Management Pro features a built-in multi-format print engine with live prin
 
 ## 📥 Installation & Deployment
 
-### 1. Live Web Version (Instant Access)
-Open the deployed web application at **[https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/)** in any modern desktop or mobile browser.
+Shop Management Pro is engineered for zero-friction portability. Depending on your business scale (single counter vs multi-branch enterprise), choose your deployment pathway below:
 
-### 2. Direct Local Offline Usage (Easiest)
-1. Download or clone `index.html` from this repository.
-2. Double-click `index.html` to open it in any web browser (Chrome, Edge, Firefox, Safari, Brave).
-3. The application is immediately ready for offline business operations—no internet or local server needed.
+> ⚠️ **IMPORTANT DATA STORAGE & SECURITY WARNING**  
+> If you run this application directly in a standard web browser (Chrome, Safari, Edge) or static hosting without an external database, **all your business records (sales, inventory, customers) are stored locally in your browser's IndexedDB**.  
+> * **Risk Notice:** Clearing browser cache, uninstalling the browser, or using "Incognito/Private" mode will permanently erase your data unless you regularly export backups via the encrypted vault!  
+> * **💡 Strategic Recommendation:**  
+>   * **For Multi-User / Multi-Branch / High Security:** **DO NOT rely solely on local browser storage.** Always follow **Priority 1** below (`suggestion.md`) for robust cloud synchronization or dedicated SQL databases.  
+>   * **For Single User / Single Counter:** Follow **Priority 2** below to package the app into a secure Android APK or run as a standalone offline tool.
 
-### 3. Static Web Hosting
-Deploy `index.html` to any static web hosting provider:
-- **Netlify:** Drag and drop the directory containing `index.html` into Netlify (as configured on [shopmanagementpro.netlify.app](https://shopmanagementpro.netlify.app/)).
-- **GitHub Pages:** Enable GitHub Pages in repository settings pointing to the root branch containing `index.html`.
-- **Vercel:** Connect the repository or run `vercel deploy` for instant edge hosting.
+---
+
+### 🌟 Priority 1: Commercial Database & SaaS Architecture Guide (Multi-User & Enterprise)
+> 📘 **Looking to scale, connect an external database, or launch as a commercial SaaS?**  
+> Read the exhaustive architectural roadmap covering local database integration, zero-cost Google Drive syncing, and multi-tenant SaaS business models:  
+> 🔗 **[`suggestion.md` — Commercial SaaS & Database Integration Guide](suggestion.md)**
+
+* **Key Pathways Detailed:**
+  1. *Zero-Cost Google Drive Sync* (`IndexedDB` + Google Drive API for lifetime 100% free multi-device backup).
+  2. *Localhost & LAN SQLite* (Node.js Express + SQLite for store Wi-Fi multi-device access).
+  3. *Hybrid Enterprise Sync* (`IndexedDB` + Cloud SQL PostgreSQL / Supabase).
+  4. *Commercial SaaS Platform* (Multi-Tenant subscription platform).
+
+---
+
+### 📱 Priority 2: Pre-Built Android APK (Ready for Instant Installation)
+If you want to use **Shop Management Pro** immediately as a native Android app on your phone, tablet, or touch POS terminal without compiling code:
+
+* **📦 Download Pre-Built APK:**  
+  Download the official pre-built APK directly from this repository root:  
+  👉 **[`Shop_Management_Pro_v1.0.0.APK`](Shop_Management_Pro_v1.0.0.APK)**
+
+* **📲 How to Install:**
+  1. Download `Shop_Management_Pro_v1.0.0.APK` to your Android device or POS terminal.
+  2. Tap the downloaded file to install (allow "Install from Unknown Sources" if prompted by Android security).
+  3. Launch **Shop Management Pro** and enjoy 100% offline, lightning-fast retail POS operations!
+
+*(Developer Note: If you prefer to wrap `index.html` yourself or build from source using Capacitor or [WebToApp](https://github.com/shiaho777/web-to-app) builders, you can find the source code in this repository).*
+
+---
+
+### 💻 Priority 3: Browser Usage & Static Web Deployment (For Practice Only)
+You can run **Shop Management Pro** instantly in any web browser or via static web hosting strictly for testing, practice, and personal experimentation.
+
+#### 🚀 Deployment Options (For Practice):
+1. **Direct Local File (Offline):** Download or clone `index.html` and double-click to open in any web browser (Chrome, Edge, Firefox, Safari)—ideal for quick practice.
+2. **Static Cloud Hosting:** Host `index.html` on **Netlify**, **Vercel**, or **GitHub Pages** (or use the Live Demo at [https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/)) for trial evaluation.
+3. **Progressive Web App (PWA):** Open the web app on your phone/desktop browser and select **"Add to Home Screen"** to test standalone app launching.
+
+#### ⚠️ Important Practice Precautions:
+* **Browser Data Storage (IndexedDB):** When running via a web browser for practice, all records are stored locally in your browser's temporary IndexedDB storage.
+* **Risk of Data Loss:** Clearing browser cache/cookies, uninstalling the browser, or using 'Incognito/Private' mode will permanently erase your practice data.
+* **Best Practices:** For actual production or commercial business use, always use **Priority 1 (SaaS/Cloud)** or **Priority 2 (Android APK)** instead of browser practice mode.
 
 ---
 

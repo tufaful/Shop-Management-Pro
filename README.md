@@ -78,7 +78,6 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
   - [💻 3. Direct Local Offline Usage](#3-direct-local-offline-usage-easiest)
   - [☁️ 4. Static Web Hosting](#4-static-web-hosting)
 - [🔑 Default Login (If Setup Skipped)](#-default-login-if-setup-skipped)
-- [📱 Mobile App Support (PWA & Android APK)](#-mobile-app-support-pwa--android-apk)
 - [⌨️ Keyboard Shortcuts Guide](#️-keyboard-shortcuts-guide)
 - [🤝 Developer Contact & Support](#-developer-contact--support)
 - [🛡 License](#-license)
@@ -285,13 +284,6 @@ If you click **Skip** during the First-Run Setup Wizard, the application marks s
 2. Enter the matching default password above (`admin` for Owner, `123456` for Cashier) and click **Unlock & Login**.
 
 > **Security Notice:** Always change the default passwords immediately after your first login from **Settings → Security** or **Security & Users**.
-
----
-
-## 📱 Mobile App Support (PWA & Android APK)
-
-- **Progressive Web App (PWA):** Open [https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/) in a mobile browser (Chrome/Safari) and tap **"Add to Home Screen"** to install it as a standalone app with offline icon launching.
-- **Android APK:** Wrap `index.html` using Capacitor, WebView, or [WebToApp](https://github.com/shiaho777/web-to-app) builder to build an installable Android `.apk` file for touch POS terminals and handheld devices.
 
 ---
 

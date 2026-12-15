@@ -175,7 +175,7 @@
     try {
       Object.defineProperty(window, "isBn", {
         get: function() {
-          var l = (window.App && window.App.currentLang) || localStorage.getItem("smp_lang") || "bn";
+          var l = (window.App && window.App.currentLang) || localStorage.getItem("smp_lang") || "en";
           return l === "bn";
         },
         configurable: true,
@@ -7285,22 +7285,22 @@ body {
       <!-- Desktop Contextual Breadcrumb & Quick Command Bar (>=1024px) -->
       <div id="desktopHeaderContextBar" class="desktop-header-context-bar">
         <div class="desktop-breadcrumb-pill" title="Current Workspace Module">
-          <span class="desktop-breadcrumb-cat" id="desktopBreadcrumbCat" data-en="Sales & Operations" data-bn="বিক্রয় ও মূল কার্যক্রম">বিক্রয় ও মূল কার্যক্রম</span>
+          <span class="desktop-breadcrumb-cat" id="desktopBreadcrumbCat" data-en="Sales & Operations" data-bn="বিক্রয় ও মূল কার্যক্রম">Sales & Operations</span>
           <span class="desktop-breadcrumb-sep">/</span>
-          <span class="desktop-breadcrumb-page" id="desktopBreadcrumbPage" data-en="Dashboard" data-bn="ড্যাশবোর্ড">ড্যাশবোর্ড</span>
+          <span class="desktop-breadcrumb-page" id="desktopBreadcrumbPage" data-en="Dashboard" data-bn="ড্যাশবোর্ড">Dashboard</span>
         </div>
 
         <button type="button" class="desktop-header-quick-search" onclick="App.openGlobalSearchModal()" title="Global Search (Ctrl+K)">
           <span style="display:inline-flex; align-items:center; gap:7px;">
             <span data-smp-icon="search" data-smp-size="14" style="color:var(--text-muted); display:inline-flex;"></span>
-            <span data-en="Search invoices, products, parties..." data-bn="পণ্য, চালান বা কাস্টমার খুঁজুন...">পণ্য, চালান বা কাস্টমার খুঁজুন...</span>
+            <span data-en="Search invoices, products, parties..." data-bn="পণ্য, চালান বা কাস্টমার খুঁজুন...">Search invoices, products, parties...</span>
           </span>
           <span class="desktop-header-kbd">Ctrl+K</span>
         </button>
 
         <button type="button" class="desktop-header-pos-btn" onclick="App.navigate('sales')" title="Open POS Billing Terminal (F2)">
           <span data-smp-icon="cart" data-smp-size="15" style="display:inline-flex;"></span>
-          <span data-en="+ New Sale (POS)" data-bn="+ নতুন বিক্রয় (POS)">+ নতুন বিক্রয় (POS)</span>
+          <span data-en="+ New Sale (POS)" data-bn="+ নতুন বিক্রয় (POS)">+ New Sale (POS)</span>
         </button>
       </div>
     </div>
@@ -7323,7 +7323,7 @@ body {
       </button>
 
       <!-- Smart Recycle Bin Button -->
-      <button class="icon-btn" id="headerRecycleBinBtn" title="রিসাইকেল বিন" data-i18n-title="recycle_bin" onclick="App.navigate('recycle_bin')">
+      <button class="icon-btn" id="headerRecycleBinBtn" title="Recycle Bin" data-i18n-title="recycle_bin" onclick="App.navigate('recycle_bin')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
         <span class="counter-badge" id="headerRecycleBinCount" style="display:none; background:var(--danger);">0</span>
       </button>
@@ -7349,7 +7349,7 @@ body {
 
       <!-- Language Toggle (Desktop Only) -->
       <button class="badge-btn header-desktop-only" id="langToggleBtn" title="Switch Language" onclick="App.toggleLanguage()">
-        <span id="langDisplay">BN</span>
+        <span id="langDisplay">EN</span>
       </button>
 
 
@@ -7380,7 +7380,7 @@ body {
             <div class="popover-user-name" id="popoverUserName">User</div>
             <div class="popover-meta-row">
               <span class="popover-role-badge" id="popoverUserRole">Cashier</span>
-              <span class="popover-status-badge" id="popoverStatusBadge"><span class="status-dot online"></span> <span id="onlineSyncText" data-i18n="online_sync">অনলাইন সিঙ্ক</span></span>
+              <span class="popover-status-badge" id="popoverStatusBadge"><span class="status-dot online"></span> <span id="onlineSyncText" data-i18n="online_sync">Online Sync</span></span>
             </div>
           </div>
         </div>
@@ -10552,7 +10552,7 @@ body {
   function formatNumber(num) {
     const val = parseFloat(num) || 0;
     const str = val.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-    const isBn = ((typeof getAppLang === "function" ? getAppLang() : (window.App?.currentLang || "bn")) === "bn");
+    const isBn = ((typeof getAppLang === "function" ? getAppLang() : (window.App?.currentLang || "en")) === "bn");
     if (!isBn) return str;
     const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
     return str.replace(/\d/g, d => bnDigits[d] || d);
@@ -11568,7 +11568,7 @@ body {
       defaultFormat: "a4",
       options: { showLogo: true, showSignatures: true },
       renderHtml: (format, opts) => {
-        const isBn = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "bn") === "bn";
+        const isBn = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "en") === "bn";
         return `
           <div style="font-family:'Segoe UI', Roboto, sans-serif; padding:10px; color:#000;">
             <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:12px; margin-bottom:14px;">
@@ -11652,7 +11652,7 @@ body {
       defaultFormat: "thermal-80",
       options: { showLogo: true, showSignatures: true },
       renderHtml: (format, opts) => {
-        const isBn = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "bn") === "bn";
+        const isBn = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "en") === "bn";
         return `
           <div style="font-family:'Segoe UI', monospace, sans-serif; font-size:12px; color:#000; padding:8px;">
             <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:8px; margin-bottom:8px;">
@@ -11784,7 +11784,7 @@ body {
     const itemsPerPage = getItemsPerPage(viewName);
     const currentPage = getActivePage(viewName);
     const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
-    const lang = window.App?.currentLang || "bn";
+    const lang = window.App?.currentLang || "en";
 
     // Item range calculation
     const startItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
@@ -12417,7 +12417,7 @@ body {
   window.App.withSecurity = withSecurity;
 
   function showToast(msg, type = "info") {
-    const lang = window.App?.currentLang || "bn";
+    const lang = window.App?.currentLang || "en";
     if (lang === "en" && /[\u0980-\u09FF]/.test(msg) && typeof translateText === "function") {
       msg = translateText(msg, "en");
     }
@@ -21913,7 +21913,7 @@ async function renderReports(container) {
   async function renderInvoices(container) {
     if (!container) container = document.getElementById("viewContainer");
     if (!container) return;
-    const isBn = ((window.App?.currentLang || "bn") === "bn");
+    const isBn = ((window.App?.currentLang || "en") === "bn");
 
     // 1. Parallel fetch of all 20 operational & enterprise datasets
     const [
@@ -24986,8 +24986,8 @@ async function renderReports(container) {
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" style="font-weight:700; font-size:13px;">${_txt("Application System Language:", "অ্যাপ্লিকেশনের মূল ভাষা:")}</label>
                   <select id="settingLanguage" class="form-control" style="font-weight:700; height:42px;" onchange="App.setLanguage(this.value)">
-                    <option value="bn" ${(window.App.currentLang || 'bn') === 'bn' ? 'selected' : ''}>🇧🇩 বাংলা (Bengali)</option>
-                    <option value="en" ${(window.App.currentLang || 'bn') === 'en' ? 'selected' : ''}>🇬🇧 English (ইংরেজি)</option>
+                    <option value="en" ${(window.App.currentLang || 'en') === 'en' ? 'selected' : ''}>🇬🇧 English (ইংরেজি)</option>
+                    <option value="bn" ${(window.App.currentLang || 'en') === 'bn' ? 'selected' : ''}>🇧🇩 বাংলা (Bengali)</option>
                   </select>
                 </div>
               </div>
@@ -27416,7 +27416,7 @@ async function renderReports(container) {
 
     // VIEW: HELP CENTER & USER MANUAL (COMPREHENSIVE 16-CHAPTER INTERACTIVE GUIDE)
   async function renderHelpCenter(container) {
-    const isBn = ((window.App?.currentLang || "bn") === "bn");
+    const isBn = ((window.App?.currentLang || "en") === "bn");
 
     const buildAcc = (title, bodyHtml, isOpen = true) => `
       <details class="help-acc-item" ${isOpen ? "open" : ""} style="border:1px solid var(--border-color); border-radius:10px; background:var(--bg-surface); margin-bottom:12px; overflow:hidden;">
@@ -30293,7 +30293,7 @@ async function renderReports(container) {
         defaultFormat: "a4",
         supportedFormats: ["a4", "a5", "legal", "thermal-80", "thermal-58"],
         renderHtml: (format, opts) => {
-          const isBnMode = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || this.currentLang || "bn") === "bn";
+          const isBnMode = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || this.currentLang || "en") === "bn";
           const shopName = escapeHtml(this.settings.shopName || (isBnMode ? "শপ ম্যানেজমেন্ট প্রো" : "Shop Management Pro"));
           const shopAddress = escapeHtml(this.settings.shopAddress || "");
           const shopPhone = escapeHtml(this.settings.shopPhone || "");
@@ -31541,7 +31541,7 @@ async function renderReports(container) {
     render2FAManualActions(context, userId = "", options = {}) {
       const lang = (context === "setup" && this._setupDraft && this._setupDraft.lang)
         ? this._setupDraft.lang
-        : (window.App?.currentLang || this.currentLang || "bn");
+        : (window.App?.currentLang || this.currentLang || "en");
       const isBn = lang === "bn";
       const icon = (name, size = 14) => (typeof window.smpIcon === "function" ? window.smpIcon(name, size) : "");
       const safeCtx = (context === "setup" || context === "rotate" || context === "enable") ? context : "user";
@@ -31570,7 +31570,7 @@ async function renderReports(container) {
     async copy2FASetupKey(context, userId = "", btnEl = null) {
       const lang = (context === "setup" && this._setupDraft && this._setupDraft.lang)
         ? this._setupDraft.lang
-        : (window.App?.currentLang || this.currentLang || "bn");
+        : (window.App?.currentLang || this.currentLang || "en");
       const isBn = lang === "bn";
       const resolved = await this._resolve2FAManualTarget(context, userId);
       if (!resolved) {
@@ -31641,7 +31641,7 @@ async function renderReports(container) {
     async open2FAInAuthenticatorApp(context, userId = "") {
       const lang = (context === "setup" && this._setupDraft && this._setupDraft.lang)
         ? this._setupDraft.lang
-        : (window.App?.currentLang || this.currentLang || "bn");
+        : (window.App?.currentLang || this.currentLang || "en");
       const isBn = lang === "bn";
       const resolved = await this._resolve2FAManualTarget(context, userId);
       if (!resolved) {
@@ -35469,9 +35469,9 @@ async function renderReports(container) {
     openFirstRunSetup() {
       const overlay = document.getElementById("firstRunSetupOverlay");
       if (!overlay) return;
-      const curLang = this.currentLang || localStorage.getItem("smp_lang") || "bn";
+      const curLang = this.currentLang || localStorage.getItem("smp_lang") || "en";
       if (!localStorage.getItem("smp_lang") && typeof this.setLanguage === "function") {
-        this.setLanguage("bn");
+        this.setLanguage("en");
       }
       const curTheme = document.documentElement.getAttribute("data-theme") || this.theme || "light";
       const curAccent = typeof this.getEffectiveAccentTheme === "function"
@@ -35489,7 +35489,7 @@ async function renderReports(container) {
 
       this._setupDraft = {
         step: 1,
-        lang: this.currentLang || curLang || "bn",
+        lang: this.currentLang || curLang || "en",
         theme: curTheme,
         accentTheme: curAccent,
         shopName: "",
@@ -35554,7 +35554,7 @@ async function renderReports(container) {
     },
 
     setSetupLanguage(lang) {
-      const target = lang === "en" ? "en" : "bn";
+      const target = lang === "bn" ? "bn" : "en";
       if (this._setupDraft) this._setupDraft.lang = target;
       if (typeof this.setLanguage === "function") {
         this.setLanguage(target);
@@ -35825,7 +35825,7 @@ async function renderReports(container) {
 
     async skipFirstRunSetup() {
       const d = this._setupDraft || {};
-      const isBn = (d.lang || this.currentLang || "bn") === "bn";
+      const isBn = (d.lang || this.currentLang || "en") === "bn";
       try {
         await this.seedDefaultCategories(true);
         await this.seedDefaultUnits(true);
@@ -35967,7 +35967,7 @@ async function renderReports(container) {
           localStorage.setItem("smp_setup_completed", "true");
           localStorage.setItem("smp_theme", d.theme || "light");
           localStorage.setItem("smp_accent_theme", d.accentTheme || "blue");
-          localStorage.setItem("smp_lang", d.lang || "bn");
+          localStorage.setItem("smp_lang", d.lang || "en");
           localStorage.setItem("smp_securityType", securityType);
           if (hashedPin) {
             localStorage.setItem("smp_hashedPin", hashedPin);
@@ -36016,7 +36016,7 @@ async function renderReports(container) {
           this.applyAccentTheme(d.accentTheme || "blue", { persistLocal: true });
         }
         if (typeof this.setLanguage === "function") {
-          this.setLanguage(d.lang || "bn");
+          this.setLanguage(d.lang || "en");
         }
         this.updateHeaderUI();
         this.closeFirstRunSetup();
@@ -36081,6 +36081,14 @@ async function renderReports(container) {
           <div class="setup-section">
             <span class="setup-section-label">${isBn ? "সফটওয়্যারের ভাষা (Language)" : "Interface Language"}</span>
             <div class="setup-choice-grid-2">
+              <button type="button" class="setup-choice-btn ${d.lang !== 'bn' ? 'active' : ''}" onclick="App.setSetupLanguage('en')">
+                <span class="setup-choice-icon">${icon('globe', 17)}</span>
+                <span class="setup-choice-body">
+                  <div class="setup-choice-title">English</div>
+                  <div class="setup-choice-sub">Clean English SaaS workspace</div>
+                </span>
+                ${checkBadge(d.lang !== 'bn')}
+              </button>
               <button type="button" class="setup-choice-btn ${d.lang === 'bn' ? 'active' : ''}" onclick="App.setSetupLanguage('bn')">
                 <span class="setup-choice-icon">${icon('globe', 17)}</span>
                 <span class="setup-choice-body">
@@ -36088,14 +36096,6 @@ async function renderReports(container) {
                   <div class="setup-choice-sub">সহজ বাংলা ইন্টারফেস ও ইনভয়েস</div>
                 </span>
                 ${checkBadge(d.lang === 'bn')}
-              </button>
-              <button type="button" class="setup-choice-btn ${d.lang === 'en' ? 'active' : ''}" onclick="App.setSetupLanguage('en')">
-                <span class="setup-choice-icon">${icon('globe', 17)}</span>
-                <span class="setup-choice-body">
-                  <div class="setup-choice-title">English</div>
-                  <div class="setup-choice-sub">Clean English SaaS workspace</div>
-                </span>
-                ${checkBadge(d.lang === 'en')}
               </button>
             </div>
           </div>
@@ -38980,7 +38980,7 @@ async function renderReports(container) {
     async setPosPriceMode(mode) {
       const targetMode = mode === "wholesale" ? "wholesale" : "retail";
       this.posPriceMode = targetMode;
-      const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       if (Array.isArray(this.cart) && this.cart.length > 0) {
         const allProds = this.cachedProducts || await dbGetAll("products");
         this.cart.forEach(item => {
@@ -39136,7 +39136,7 @@ async function renderReports(container) {
 
     async clearCart(skipConfirm = false) {
       if (!skipConfirm && Array.isArray(this.cart) && this.cart.length > 0) {
-        const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+        const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
         const ok = await App.confirmAction({
           title: isBn ? "পজ কার্ট খালি করার নিশ্চিতকরণ" : "Confirm Clear POS Cart",
           message: isBn ? `আপনি কি নিশ্চিত যে কার্টে থাকা সকল (${this.cart.length} টি) পণ্য সরিয়ে কার্ট খালি করতে চান?` : `Are you sure you want to remove all (${this.cart.length}) items from the cart?`,
@@ -40548,7 +40548,7 @@ async function renderReports(container) {
 
         // Validate EMI Conflict: If EMI is configured but customer paid in full or more
         if (this.posEmiConfig && due <= 0) {
-          const isBn = ((window.App?.currentLang || "bn") === "bn");
+          const isBn = ((window.App?.currentLang || "en") === "bn");
           const proceedAsCash = await this.confirmAction({
             title: isBn ? "⚠️ কিস্তি (EMI) বনাম সম্পূর্ণ নগদ পরিশোধ দ্বন্দ্ব!" : "⚠️ EMI vs Full Payment Conflict!",
             message: isBn
@@ -40617,7 +40617,7 @@ async function renderReports(container) {
           const creditLim = parseFloat(loadedCustomerObj.creditLimit) || 0;
           const projectedDue = roundMoney(Math.max(0, customerPrevDue) + due);
           if (creditLim > 0 && projectedDue > creditLim) {
-            const isBn = ((window.App?.currentLang || "bn") === "bn");
+            const isBn = ((window.App?.currentLang || "en") === "bn");
             const proceedCredit = await this.confirmAction({
               title: isBn ? "🛑 কাস্টমার ক্রেডিট লিমিট অতিক্রম সতর্কতা!" : "🛑 Customer Credit Limit Exceeded!",
               message: isBn
@@ -41452,7 +41452,7 @@ async function renderReports(container) {
     async openCustomerPromiseModal(customerId) {
       const c = await dbGet("customers", customerId);
       if (!c) return;
-      const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       const dueAmt = Math.max(0, roundMoney(parseFloat(c.dueBalance) || 0));
       const todayStr = formatDateToYMD(new Date());
       const curPromiseDate = c.duePromiseDate || todayStr;
@@ -41565,7 +41565,7 @@ async function renderReports(container) {
     async saveCustomerPromise(customerId) {
       const c = await dbGet("customers", customerId);
       if (!c) return;
-      const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       const promiseDate = (document.getElementById("custPromiseDateInput")?.value || "").trim();
       const promisedAmt = Math.max(0, roundMoney(parseFloat(document.getElementById("custPromisedAmountInput")?.value) || 0));
       const note = (document.getElementById("custFollowupNoteInput")?.value || "").trim();
@@ -41598,7 +41598,7 @@ async function renderReports(container) {
     async clearCustomerPromise(customerId) {
       const c = await dbGet("customers", customerId);
       if (!c) return;
-      const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       c.duePromiseDate = "";
       c.duePromisedAmount = 0;
       c.dueFollowupNote = "";
@@ -41611,7 +41611,7 @@ async function renderReports(container) {
     },
 
     async shareFollowupWhatsApp(sourceType, id, instIndex = 0) {
-      const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       const shop = window.App.settings?.shopName || "বিসমিল্লাহ জেনারেল স্টোর";
       if (sourceType === "emi_installment") {
         const plan = await dbGet("emiPlans", id);
@@ -47042,7 +47042,7 @@ async function renderReports(container) {
       const accentTheme = document.getElementById("settingAccentTheme")?.value || this._liveAccentTheme || this.settings?.accentTheme || "blue";
 
       if (!name) {
-        const isBnWarn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+        const isBnWarn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
         if (typeof this.switchSettingsTab === "function") this.switchSettingsTab("shop");
         showToast(isBnWarn ? "দয়া করে দোকানের নাম লিখুন (দোকানের প্রোফাইল ট্যাবে)!" : "Please enter Shop Name in Shop Profile tab!", "warning");
         document.getElementById("settingShopName")?.focus();
@@ -47113,7 +47113,7 @@ async function renderReports(container) {
       this.resetInactivityTimer();
       this.updateHeaderUI();
       await logAudit("Settings Updated", "System", "Saved new settings");
-      const isBnToast = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+      const isBnToast = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       showToast(isBnToast ? "সেটিংস সফলভাবে সংরক্ষিত হয়েছে!" : "Settings saved successfully!", "success");
     },
 
@@ -47964,7 +47964,7 @@ async function renderReports(container) {
     },
 
     async refreshCashLedger() {
-      const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       showToast(isBn ? "ক্যাশ খতিয়ান ও জেনারেল লেজার সিঙ্ক হচ্ছে..." : "Syncing Cash Ledger & General Ledger...", "info");
       try {
         if (window.AccountingEngine && typeof window.AccountingEngine.migrateLegacyDataToDoubleEntry === "function") {
@@ -48137,7 +48137,7 @@ async function renderReports(container) {
           if ((parseInt(i.value, 10) || 0) > 0) hasValues = true;
         });
         if (hasValues) {
-          const isBn = ((window.App?.currentLang || this.currentLang || "bn") === "bn");
+          const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
           const ok = await App.confirmAction({
             title: isBn ? "নোট গণনা খালি করার নিশ্চয়তা" : "Clear Denominations Confirmation",
             message: isBn ? "আপনি কি গণনাকৃত সকল নোটের সংখ্যা মুছে শূন্য করতে চান?" : "Are you sure you want to clear all counted denomination quantities?",
@@ -48513,7 +48513,7 @@ async function renderReports(container) {
       if (typeof this.openCashClosingPrintPreview === "function") {
         return this.openCashClosingPrintPreview(c);
       }
-      const isBn = (this.currentLang || "bn") === "bn";
+      const isBn = (this.currentLang || "en") === "bn";
       const shopName = this.settings.shopName || "Shop Management Pro";
       const shopAddr = this.settings.address || "";
       const shopPhone = this.settings.phone || "";
@@ -50502,7 +50502,7 @@ async function renderReports(container) {
       const matchedInv = invoices.filter(inv => inv.invoiceNo && inv.invoiceNo.toLowerCase().includes(q)).slice(0, 4);
 
       let html = "";
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const quickTools = [
         { name: isBn ? "💸 দোকানের ব্যয় ও খরচ এন্ট্রি (Shop Expenses)" : "💸 Shop Expenses & Payments", view: "expenses", keys: ["expense", "khoroch", "খরচ", "ব্যয়", "voucher"] },
         { name: isBn ? "📝 বাকি খাতা ও কালেকশন (Due Management)" : "📝 Customer Due Book & Collection", view: "due", keys: ["due", "baki", "বাকি", "বকেয়া", "collection"] },
@@ -54016,7 +54016,7 @@ async function renderReports(container) {
       const targetPrintLang = (options && options.printLanguage) ||
                               window.App?._activePrintRenderLang ||
                               window.App?.printPreviewState?.options?.printLanguage ||
-                              window.App?.currentLang || "bn";
+                              window.App?.currentLang || "en";
       if (typeof window.App.translatePrintSheetDOM === "function") {
         window.App.translatePrintSheetDOM(paperEl, targetPrintLang);
       }
@@ -54024,7 +54024,7 @@ async function renderReports(container) {
 
     window.App.translatePrintSheetDOM = function(paperEl, targetLang) {
       if (!paperEl || typeof paperEl !== "object") return;
-      const lang = targetLang === "en" ? "en" : "bn";
+      const lang = targetLang === "bn" ? "bn" : "en";
       const bdDigits = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
 
       const toEnDigits = (s) => {
@@ -54125,7 +54125,7 @@ async function renderReports(container) {
     window.App.invokePrintRenderHtml = function(st, fmt) {
       if (!st || !st.config || typeof st.config.renderHtml !== "function") return "";
       const targetFmt = fmt || st.currentFormat || "thermal-80";
-      const pLang = (st.options && st.options.printLanguage) || window.App?.currentLang || "bn";
+      const pLang = (st.options && st.options.printLanguage) || window.App?.currentLang || "en";
       const prevLang = window.App.currentLang;
       window.App._activePrintRenderLang = pLang;
       window.App.currentLang = pLang;
@@ -54241,7 +54241,7 @@ async function renderReports(container) {
 
       // Self-contained printable HTML document (for standalone file / top-level print fallback)
       const isolatedDocumentHtml = `<!DOCTYPE html>
-<html lang="${window.App?.currentLang || 'bn'}">
+<html lang="${window.App?.currentLang || 'en'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -54814,7 +54814,7 @@ async function renderReports(container) {
         st.zoom = Math.min(100, Math.max(40, Math.floor((availWidth / sheetWidth) * 100)));
       }
 
-      st.options.printLanguage = window.App.currentLang || "bn";
+      st.options.printLanguage = window.App.currentLang || "en";
       if (config.options) {
         st.options = { ...st.options, ...config.options };
       }
@@ -55803,7 +55803,7 @@ async function renderReports(container) {
     // --- HIGH FIDELITY PAYMENT RECEIPT RENDERERS FOR PRINT PREVIEW ---
     window.App.generateThermalPaymentReceiptHtml = function(p, type, options = {}, paperWidth = "80mm") {
       const s = window.App?.settings || {};
-      const lang = options?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "bn";
+      const lang = options?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "en";
       const isBn = lang === "bn";
       const shopName = s.shopName || (isBn ? "মেসার্স জেনারেল স্টোর" : "General Store");
       const shopAddr = s.shopAddress || "";
@@ -55861,7 +55861,7 @@ async function renderReports(container) {
 
     window.App.generateA4PaymentReceiptHtml = function(p, type, options = {}) {
       const s = window.App?.settings || {};
-      const lang = options?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "bn";
+      const lang = options?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "en";
       const isBn = lang === "bn";
       const shopName = s.shopName || (isBn ? "মেসার্স জেনারেল স্টোর" : "General Store");
       const shopAddr = s.shopAddress || "";
@@ -60980,7 +60980,7 @@ window.App.deletePurchase = async function(purchaseId) {
         defaultFormat: window.App.getPreferredPrintFormat("a4"),
         options: { showLogo: true, showSignatures: true },
         renderHtml: (format, opts) => {
-          const isBn = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || 'bn') === 'bn';
+          const isBn = (opts?.printLanguage || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || 'en') === 'bn';
           return `
             <div class="a4-invoice-sheet" style="font-family:system-ui, -apple-system, sans-serif; padding:15px; color:#000;">
               <div class="header-box" style="text-align:center; border-bottom:2px solid #222; padding-bottom:8px; margin-bottom:14px;">
@@ -61120,7 +61120,7 @@ window.App.deletePurchase = async function(purchaseId) {
         defaultFormat: window.App.getPreferredPrintFormat("a4"),
         options: { showLogo: true, showSignatures: true },
         renderHtml: (format, opts) => {
-          const isBn = (opts?.printLanguage || window.App?._activePrintRenderLang || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "bn") === "bn";
+          const isBn = (opts?.printLanguage || window.App?._activePrintRenderLang || window.App?.printPreviewState?.options?.printLanguage || window.App?.currentLang || "en") === "bn";
           return `
             <div class="a4-invoice-sheet" style="font-family:system-ui, -apple-system, sans-serif; padding:15px; color:#000;">
               <div class="header-box" style="text-align:center; border-bottom:2px solid #222; padding-bottom:8px; margin-bottom:14px;">
@@ -61465,7 +61465,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     // 7. CAPITAL & DRAWINGS HELPERS (FROM views4.js)
     window.App.openAddCapitalModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const nowDt = formatLocalDateTimeInput(new Date());
       const allBanks = (await dbGetAll("bankAccounts")) || [];
       const html = `
@@ -61587,7 +61587,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.openAddDrawingModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const nowDt = formatLocalDateTimeInput(new Date());
       const allBanks = (await dbGetAll("bankAccounts")) || [];
       const html = `
@@ -62869,7 +62869,7 @@ window.App.deletePurchase = async function(purchaseId) {
         defaultFormat: window.App.getPreferredPrintFormat("a4"),
         options: { showLogo: true, showSignatures: true },
         renderHtml: (format, options) => {
-          const isBn = ((options && options.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((options && options.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
             <div style="font-family:'Segoe UI', Roboto, sans-serif; padding:28px 24px; color:#000; max-width:760px; margin:0 auto; background:#fff; border:1px solid #cbd5e1; border-radius:8px;">
               <div style="text-align:center; border-bottom:3px double #000; padding-bottom:14px; margin-bottom:18px;">
@@ -63039,7 +63039,7 @@ window.App.deletePurchase = async function(purchaseId) {
     }
 
     async function renderSystemAuditCenter(container) {
-      const isBn = (window.App?.currentLang || "bn") === "bn";
+      const isBn = (window.App?.currentLang || "en") === "bn";
       const activeTab = window.App.auditActiveTab || "overview";
       
       // Fetch DB Statistics for Audit Verification
@@ -64818,7 +64818,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openDeliveryActionsModal = async function(deliveryId) {
       const d = await dbGet("deliveries", deliveryId);
       if (!d) return showToast("ডেলিভারি স্লিপ পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const cod = parseFloat(d.codAmount) || 0;
       const fee = parseFloat(d.deliveryCharge) || 0;
 
@@ -64868,7 +64868,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openQuotationActionsModal = async function(qtnId) {
       const q = await dbGet("quotations", qtnId);
       if (!q) return showToast("কোটেশন পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -64914,7 +64914,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openPurchaseOrderActionsModal = async function(poId) {
       const po = await dbGet("purchaseOrders", poId);
       if (!po) return showToast("পারচেজ অর্ডার পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -64960,7 +64960,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openPayrollActionsModal = async function(payId) {
       const p = await dbGet("staffPayroll", payId);
       if (!p) return showToast("বেতন ভাউচার পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -65006,7 +65006,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openStaffLoanActionsModal = async function(loanId) {
       const ln = await dbGet("staffLoans", loanId);
       if (!ln) return showToast("স্টাফ লোন ভাউচার পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -65054,7 +65054,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openDamageActionsModal = async function(dmgId) {
       const dmg = await dbGet("damageWriteOffs", dmgId);
       if (!dmg) return showToast("ড্যামেজ ভাউচার পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -65100,7 +65100,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openChequeActionsModal = async function(chequeId) {
       const chq = await dbGet("chequeRegister", chequeId);
       if (!chq) return showToast("চেক রেকর্ড পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -65146,7 +65146,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openWarrantyActionsModal = async function(claimId) {
       const w = await dbGet("warrantyClaims", claimId);
       if (!w) return showToast("ওয়ারেন্টি জব কার্ড পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -65192,7 +65192,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openStockAuditActionsModal = async function(auditId) {
       const a = await dbGet("stockAudits", auditId);
       if (!a) return showToast("স্টক অডিট শিট পাওয়া যায়নি", "warning");
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const adjs = Array.isArray(a.adjustments) ? a.adjustments : [];
 
       const html = `
@@ -65250,7 +65250,7 @@ window.App.deletePurchase = async function(purchaseId) {
       const ln = await dbGet("staffLoans", loanId);
       if (!ln) return showToast("স্টাফ লোন রেকর্ড পাওয়া যায়নি", "warning");
       const staff = ln.staffId ? await dbGet("users", ln.staffId) : null;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const shopName = window.App?.settings?.shopName || "মেসার্স জেনারেল স্টোর";
       const shopAddr = window.App?.settings?.shopAddress || "";
       const shopPhone = window.App?.settings?.shopPhone || "";
@@ -65271,7 +65271,7 @@ window.App.deletePurchase = async function(purchaseId) {
         defaultFormat: "a4",
         options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true, showStamp: false },
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           const dateStr = formatDate(ln.date || ln.createdAt);
           const wordsStr = typeof window.App.formatPrintMoneyInWords === "function"
             ? window.App.formatPrintMoneyInWords(totalLoan, isBn)
@@ -65428,7 +65428,7 @@ window.App.deletePurchase = async function(purchaseId) {
         docTitle: `Stock_Audit_${a.id}`,
         defaultFormat: "a4",
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
           <div style="font-family:system-ui, sans-serif; padding:16px; color:#000;">
             <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px;">
@@ -65671,7 +65671,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // =========================================================================
     window.App.openEditCustomerPaymentModal = async function(paymentId) {
       const cp = await dbGet("customerPayments", paymentId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!cp) return showToast(isBn ? "পেমেন্ট রসিদ পাওয়া যায়নি" : "Payment receipt not found", "warning");
       const oldAmt = parseFloat(cp.amount) || 0;
       const html = `
@@ -65753,7 +65753,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditSupplierPaymentModal = async function(paymentId) {
       const sp = await dbGet("supplierPayments", paymentId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!sp) return showToast(isBn ? "মহাজন পেমেন্ট ভাউচার পাওয়া যায়নি" : "Supplier payment voucher not found", "warning");
       const oldAmt = parseFloat(sp.amount) || 0;
       const html = `
@@ -65835,7 +65835,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditCapitalModal = async function(capitalId) {
       const c = await dbGet("capital", capitalId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!c) return showToast(isBn ? "মূলধন ভাউচার পাওয়া যায়নি" : "Capital voucher not found", "warning");
       const isDrawing = c.type === "Drawing";
       const html = `
@@ -65891,7 +65891,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditVatModal = async function(vatId) {
       const v = await dbGet("vat_ledger", vatId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!v) return showToast(isBn ? "ভ্যাট চালান পাওয়া যায়নি" : "VAT Challan not found", "warning");
       const html = `
         <div class="modal-header">
@@ -65937,7 +65937,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditBankTxModal = async function(bankTxId) {
       const bt = await dbGet("bankTransactions", bankTxId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!bt) return showToast(isBn ? "ব্যাংক স্লিপ পাওয়া যায়নি" : "Bank transaction slip not found", "warning");
       const oldAmt = parseFloat(bt.amount) || 0;
       const html = `
@@ -66035,7 +66035,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openEditCashClosingModal = async function(closingDateOrId) {
       const closings = await dbGetAll("cashClosings") || [];
       const cc = closings.find(c => (c.id && String(c.id) === String(closingDateOrId)) || (c.date && String(c.date) === String(closingDateOrId)));
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!cc) return showToast(isBn ? "ক্যাশ ক্লোজিং পাওয়া যায়নি" : "Cash closing record not found", "warning");
       const expectedCash = parseFloat(cc.expectedDrawerCash ?? cc.expectedCash ?? 0) || 0;
       const actualCash = parseFloat(cc.actualCash ?? cc.countedCash ?? 0) || 0;
@@ -66090,7 +66090,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditQuotationModal = async function(qtnId) {
       const q = await dbGet("quotations", qtnId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!q) return showToast(isBn ? "কোটেশন পাওয়া যায়নি" : "Quotation not found", "warning");
       const html = `
         <div class="modal-header">
@@ -66153,7 +66153,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditPurchaseOrderModal = async function(poId) {
       const po = await dbGet("purchaseOrders", poId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!po) return showToast(isBn ? "পারচেজ অর্ডার পাওয়া যায়নি" : "Purchase Order not found", "warning");
       const html = `
         <div class="modal-header">
@@ -66216,7 +66216,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditPayrollModal = async function(payId) {
       const p = await dbGet("staffPayroll", payId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!p) return showToast(isBn ? "বেতন ভাউচার পাওয়া যায়নি" : "Payroll voucher not found", "warning");
       const oldAmt = parseFloat(p.amount) || 0;
       const html = `
@@ -66289,7 +66289,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditStaffLoanModal = async function(loanId) {
       const ln = await dbGet("staffLoans", loanId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!ln) return showToast(isBn ? "স্টাফ লোন পাওয়া যায়নি" : "Staff loan not found", "warning");
       const html = `
         <div class="modal-header">
@@ -66360,7 +66360,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditDamageModal = async function(dmgId) {
       const dmg = await dbGet("damageWriteOffs", dmgId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!dmg) return showToast(isBn ? "ড্যামেজ ভাউচার পাওয়া যায়নি" : "Damage voucher not found", "warning");
       const oldQty = parseFloat(dmg.quantity) || 1;
       const oldCost = parseFloat(dmg.unitCost) || 0;
@@ -66441,7 +66441,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditChequeModal = async function(chequeId) {
       const chq = await dbGet("chequeRegister", chequeId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!chq) return showToast(isBn ? "চেক পাওয়া যায়নি" : "Cheque record not found", "warning");
       const html = `
         <div class="modal-header">
@@ -66499,7 +66499,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openEditStockAuditModal = async function(auditId) {
       const aud = await dbGet("stockAudits", auditId);
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!aud) return showToast(isBn ? "স্টক অডিট পাওয়া যায়নি" : "Stock audit not found", "warning");
       const html = `
         <div class="modal-header">
@@ -66567,7 +66567,7 @@ window.App.deletePurchase = async function(purchaseId) {
       if (!items || items.length === 0) {
         return showToast("প্রিন্ট করার জন্য কোনো চালান ডাটা নেই", "warning");
       }
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const shopName = window.App?.settings?.shopName || "মেসার্স জেনারেল স্টোর";
       const shopAddr = window.App?.settings?.shopAddress || "";
       const shopPhone = window.App?.settings?.shopPhone || "";
@@ -66588,7 +66588,7 @@ window.App.deletePurchase = async function(purchaseId) {
         defaultFormat: "a4",
         options: { showLogo: true, showSignatures: true },
         renderHtml: (format, opts) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
             <div style="font-family:'Segoe UI', Roboto, sans-serif; padding:10px; color:#000;">
               <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:12px;">
@@ -66667,7 +66667,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openCapitalPrintPreview = async function(capitalId) {
       const c = await dbGet("capital", capitalId);
       if (!c) return showToast("মূলধন রেকর্ড পাওয়া যায়নি", "warning");
-      const isBnInit = ((window.App?.currentLang || "bn") === "bn");
+      const isBnInit = ((window.App?.currentLang || "en") === "bn");
       const shopName = window.App?.settings?.shopName || "মেসার্স জেনারেল স্টোর";
       const shopAddr = window.App?.settings?.shopAddress || "";
       const shopPhone = window.App?.settings?.shopPhone || "";
@@ -66680,7 +66680,7 @@ window.App.deletePurchase = async function(purchaseId) {
         defaultFormat: "thermal-80",
         options: { showLogo: true, showSignatures: true },
         renderHtml: (format, opts) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           const docTitleStr = isDrawing ? (isBn ? "ব্যক্তিগত নগদ উত্তোলন ভাউচার" : "Owner Drawings Voucher") : (isBn ? "মূলধন বিনিয়োগ ভাউচার" : "Capital Investment Voucher");
           if (format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58") {
             return `
@@ -66769,7 +66769,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // 1. POS CUSTOMER ALERT BUILDER (Loyalty Points + Redeem + Credit Limit + Due/Advance)
     window.App.buildPosCustomerAlertHtml = function(selCust) {
       if (!selCust || selCust.id === "walk-in-customer" || selCust.id === "c_default") return "";
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const bal = parseFloat(selCust.dueBalance) || 0;
       const creditLim = parseFloat(selCust.creditLimit) || 0;
       const pts = Math.floor(parseFloat(selCust.loyaltyPoints) || 0);
@@ -66848,7 +66848,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.redeemPosLoyaltyPoints = async function(custId) {
       const c = await dbGet("customers", custId || this.posCustomer);
       if (!c) return;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const pts = Math.floor(parseFloat(c.loyaltyPoints) || 0);
       if (pts <= 0) {
         return showToast(isBn ? "এই কাস্টমারের কোনো লয়্যালটি পয়েন্ট জমা নেই!" : "No loyalty points available!", "warning");
@@ -66881,7 +66881,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     // POS Quick EMI Config Modal & Down-Payment Calculator
     window.App.recalcPosEmiModalSummary = function(grandTotal) {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const downPayment = roundMoney(parseFloat(document.getElementById("posEmiDownPayment")?.value) || 0);
       const count = Math.max(1, parseInt(document.getElementById("posEmiCount")?.value) || 3);
       const freq = document.getElementById("posEmiFreq")?.value || "monthly";
@@ -66930,7 +66930,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.openPosEmiConfigModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!this.posCustomer || this.posCustomer === "walk-in-customer" || this.posCustomer === "c_default") {
         return showToast(isBn ? "কিস্তিতে (EMI) বিক্রির জন্য আগে একজন নিবন্ধিত কাস্টমার নির্বাচন করুন!" : "Please select a registered customer first for EMI!", "warning");
       }
@@ -67058,7 +67058,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.savePosEmiConfig = function(passedGrandTotal) {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const downPayment = roundMoney(parseFloat(document.getElementById("posEmiDownPayment")?.value) || 0);
       const count = Math.max(1, parseInt(document.getElementById("posEmiCount")?.value) || 3);
       const freq = document.getElementById("posEmiFreq")?.value || "monthly";
@@ -67107,7 +67107,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     // POS Quick Delivery / Courier Config Modal
     window.App.openPosDeliveryConfigModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       let cust = null;
       if (this.posCustomer && this.posCustomer !== "walk-in-customer") {
         cust = await dbGet("customers", this.posCustomer);
@@ -67213,7 +67213,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // Stock Adjustment / Damage Write-Off Printable Voucher Preview
     window.App.openStockAdjustmentVoucherPreview = function(v) {
       if (!v) return;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const shopName = window.App?.settings?.shopName || "মেসার্স জেনারেল স্টোর";
       const shopAddr = window.App?.settings?.shopAddress || "";
       const shopPhone = window.App?.settings?.shopPhone || "";
@@ -67223,7 +67223,7 @@ window.App.deletePurchase = async function(purchaseId) {
         docTitle: `Stock_WriteOff_${v.voucherNo}`,
         defaultFormat: "thermal-80",
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
             <div style="font-family:system-ui, sans-serif; padding:12px; color:#000;">
               <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:10px;">
@@ -67276,7 +67276,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.renderEmiLedgerView = async function(container) {
       if (!container) container = document.getElementById("viewContainer");
       if (!container) return;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const plans = await dbGetAll("emiPlans");
       plans.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
@@ -67469,7 +67469,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.openCreateEmiModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const customers = (await dbGetAll("customers")).filter(c => c.id !== "walk-in-customer" && c.id !== "c_default");
       const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
@@ -67702,7 +67702,7 @@ window.App.deletePurchase = async function(purchaseId) {
       if (!plan || !plan.schedule || !plan.schedule[instIndex]) return;
       const inst = plan.schedule[instIndex];
       const bankAccounts = (await dbGetAll("bankAccounts")) || [];
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const dueAmt = roundMoney((parseFloat(inst.amount) || 0) - (parseFloat(inst.paidAmount) || 0));
       const maxRem = roundMoney(parseFloat(plan.remainingBalance) || dueAmt);
       const todayStr = new Date().toISOString().slice(0, 10);
@@ -67903,7 +67903,7 @@ window.App.deletePurchase = async function(purchaseId) {
       const plan = await dbGet("emiPlans", planId);
       if (!plan || !plan.schedule || !plan.schedule[instIndex]) return;
       const inst = plan.schedule[instIndex];
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -67965,7 +67965,7 @@ window.App.deletePurchase = async function(purchaseId) {
       const paidAmt = parseFloat(inst.paidAmount) || 0;
       if (paidAmt <= 0) return;
 
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const okRev = await App.confirmAction({
         title: isBn ? "কিস্তি আদায় বাতিল ও রিভার্স নিশ্চিতকরণ" : "Confirm EMI Installment Reversal",
         message: isBn
@@ -68050,7 +68050,7 @@ window.App.deletePurchase = async function(purchaseId) {
         docTitle: `EMI_Receipt_${p.id}_${inst.installmentNo}`,
         defaultFormat: "thermal-80",
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
           <div style="font-family:system-ui, sans-serif; padding:12px; color:#000;">
             <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:10px;">
@@ -68109,7 +68109,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.openEmiSchedulePrintPreview = async function(planId) {
       const p = await dbGet("emiPlans", planId);
       if (!p) return;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const shopName = window.App?.settings?.shopName || "মেসার্স জেনারেল স্টোর";
       const shopPhone = window.App?.settings?.shopPhone || "";
 
@@ -68118,7 +68118,7 @@ window.App.deletePurchase = async function(purchaseId) {
         docTitle: `EMI_Card_${p.id}`,
         defaultFormat: "a4",
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
           <div style="font-family:system-ui, sans-serif; padding:14px; color:#000;">
             <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:12px;">
@@ -68186,7 +68186,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // 3. SERIAL / IMEI & WARRANTY LOOKUP + CLAIM TRACKING MODULE (সিরিয়াল ও ওয়ারেন্টি যাচাই ও ক্লেইম)
     // ============================================================================
     window.App.openWarrantyLookupModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const html = `
         <div class="modal-header">
           <h3 style="font-size:15px; font-weight:800;">🛡️ ${isBn ? "সিরিয়াল / IMEI, ওয়ারেন্টি যাচাই ও সার্ভিস ক্লেইম ট্র্যাকিং" : "Serial / IMEI, Warranty Verification & Claim Tracking"}</h3>
@@ -68206,7 +68206,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.searchWarrantyRecords = async function(query, preservePage = false) {
       const box = document.getElementById("warrantySearchResults");
       if (!box) return;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (query !== undefined && query !== null) {
         this._warrantyLookupLastQuery = String(query);
       }
@@ -68304,7 +68304,7 @@ window.App.deletePurchase = async function(purchaseId) {
       const inv = await dbGet("invoices", invoiceNo) || (await dbGetAll("invoices")).find(i => i.invoiceNo === invoiceNo);
       if (!inv || !inv.items || !inv.items[itemIdx]) return;
       const item = inv.items[itemIdx];
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const html = `
         <div class="modal-header">
@@ -68392,7 +68392,7 @@ window.App.deletePurchase = async function(purchaseId) {
         docTitle: `Warranty_Token_${c.id}`,
         defaultFormat: "thermal-80",
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
           <div style="font-family:system-ui, sans-serif; padding:12px; color:#000; border:1px solid #000;">
             <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
@@ -68422,7 +68422,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // 4. SMART REORDER / AUTO PURCHASE ORDER SHORT-LIST (স্মার্ট বাজারের ফর্দ)
     // ============================================================================
     window.App.openSmartReorderModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const [products, suppliers, purchases] = await Promise.all([
         dbGetAll("products"),
         dbGetAll("suppliers"),
@@ -68572,7 +68572,7 @@ window.App.deletePurchase = async function(purchaseId) {
         docTitle: "Purchase_Order_List",
         defaultFormat: "a4",
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           const dispSup = (supName === "সাধারণ বাজারের ফর্দ / যেকোনো মহাজন" && !isBn) ? "General Reorder / Any Supplier" : supName;
           return `
           <div style="font-family:system-ui, sans-serif; padding:14px; color:#000;">
@@ -68902,7 +68902,7 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.renderDeliveriesView = async function(container) {
       if (!container) container = document.getElementById("viewContainer");
       if (!container) return;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const deliveries = await dbGetAll("deliveries");
       deliveries.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
@@ -69031,7 +69031,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.openDeliveryStatusConfirmModal = async function(d, targetStatus) {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const codAmt = parseFloat(d.codAmount) || 0;
       const dlvFee = parseFloat(d.deliveryCharge) || 0;
 
@@ -69254,7 +69254,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
     window.App.openAddDeliveryModal = async function(deliveryId = null) {
       const d = deliveryId ? await dbGet("deliveries", deliveryId) : null;
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
 
       const allCategories = await dbGetAll("categories") || [];
       const courierCats = allCategories.filter(c => c.type === "courier");
@@ -69369,7 +69369,7 @@ window.App.deletePurchase = async function(purchaseId) {
         docTitle: `Shipping_Slip_${d.id}`,
         defaultFormat: "thermal-80",
         renderHtml: (format, opts = {}) => {
-          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+          const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
           return `
           <div style="font-family:system-ui, sans-serif; padding:10px; color:#000; border:2px solid #000; border-radius:6px;">
             <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
@@ -69479,7 +69479,7 @@ window.App.deletePurchase = async function(purchaseId) {
       // Refresh Settings badge if currently on Settings view
       const badge = document.getElementById("settingsThermalStatusBadge");
       if (badge) {
-        const isBn = ((window.App?.currentLang || "bn") === "bn");
+        const isBn = ((window.App?.currentLang || "en") === "bn");
         const connected = this.isDirectThermalPrinterConnected();
         badge.className = `badge ${connected ? "bg-success-lt c-success" : "bg-neutral-lt"}`;
         badge.innerHTML = connected
@@ -69489,7 +69489,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.openThermalPrinterModal = function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       // If user clicked from inside Print Preview Modal, capture the current receipt text before modal gets replaced
       const existingPaper = document.getElementById("printPreviewPaper");
       if (existingPaper) {
@@ -69629,7 +69629,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.connectUsbThermalPrinter = async function(stayOnPage = false) {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!navigator.usb) {
         return showToast(isBn ? "আপনার ব্রাউজারে WebUSB সমর্থিত নয় (Chrome বা Edge ব্যবহার করুন)" : "WebUSB is not supported in this browser.", "warning");
       }
@@ -69680,7 +69680,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.connectBluetoothThermalPrinter = async function(stayOnPage = false) {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!navigator.bluetooth) {
         return showToast(isBn ? "আপনার ব্রাউজারে WebBluetooth সমর্থিত নয় (Chrome বা Edge ব্যবহার করুন)" : "WebBluetooth is not supported in this browser.", "warning");
       }
@@ -69749,7 +69749,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.connectSerialThermalPrinter = async function(stayOnPage = false) {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!navigator.serial) {
         return showToast(isBn ? "আপনার ব্রাউজারে WebSerial সমর্থিত নয় (ডেস্কটপ Chrome/Edge ব্যবহার করুন)" : "WebSerial is not supported in this browser.", "warning");
       }
@@ -69833,7 +69833,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.kickEscPosCashDrawer = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!this.isDirectThermalPrinterConnected()) {
         return showToast(isBn ? "আগে থার্মাল প্রিন্টার সংযুক্ত করুন!" : "Please connect a thermal printer first!", "warning");
       }
@@ -70127,7 +70127,7 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     window.App.executeDirectEscPosPrint = async function(mode) {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const paperEl = document.getElementById("printPreviewPaper");
       const cfg = this.loadThermalPrinterConfig();
       const charWidth = cfg.paperWidthMm === 58 ? 32 : 48;
@@ -70224,7 +70224,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // 9. LOYALTY POINTS & CUSTOMER CREDIT LIMIT CONTROL CENTER MODAL
     // ============================================================================
     window.App.openLoyaltyCreditQuickModal = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const customers = ((await dbGetAll("customers")) || []).filter(c => c && c.id !== "walk-in-customer" && c.id !== "c_default" && !c.isDefault);
       const earnUnit = parseFloat(this.settings?.loyaltyEarnPerUnit) || 100;
       const redeemRate = parseFloat(this.settings?.loyaltyRedeemRate) || 1;
@@ -70345,7 +70345,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // 10. QUICK PRODUCT PICKER FOR DAMAGE / SAMPLE WRITE-OFF VOUCHER
     // ============================================================================
     window.App.openQuickDamageWriteOffPicker = async function() {
-      const isBn = ((window.App?.currentLang || "bn") === "bn");
+      const isBn = ((window.App?.currentLang || "en") === "bn");
       const products = (await dbGetAll("products")) || [];
       if (products.length === 0) {
         return showToast(isBn ? "আগে পণ্য তালিকায় পণ্য যোগ করুন!" : "Add products to inventory first!", "warning");
@@ -72797,7 +72797,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // 4. Physical Stock Audit & Cycle Count (ফিজিক্যাল স্টক অডিট ও মিলকরণ)
     // ============================================================================
     (function() {
-      const getIsBn = () => (((window.App?._activePrintRenderLang || window.App?.currentLang || "bn")) === "bn");
+      const getIsBn = () => (((window.App?._activePrintRenderLang || window.App?.currentLang || "en")) === "bn");
 
       // --------------------------------------------------------------------------
       // 1. ENTERPRISE STAFF PAYROLL, ATTENDANCE, LOANS, LEAVES & COMMISSION MODULE
@@ -75439,7 +75439,7 @@ window.App.deletePurchase = async function(purchaseId) {
           docTitle: `Loan_Receipt_${rep.id}`,
           defaultFormat: "a4",
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?.currentLang || "en") === "bn";
             return `
               <div style="font-family:system-ui, sans-serif; padding:18px; color:#000; border:2px solid #000; border-radius:8px; max-width:620px; margin:0 auto;">
                 <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:12px;">
@@ -75856,7 +75856,7 @@ window.App.deletePurchase = async function(purchaseId) {
       };
 
       window.App.buildHrPrintSignatureFooterHtml = function(leftLabel, midLabel, rightLabel) {
-        const isBn = ((window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn");
+        const isBn = ((window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn");
         leftLabel = leftLabel || (isBn ? "স্টাফের স্বাক্ষর" : "Staff Signature");
         midLabel = midLabel || (isBn ? "হিসাবরক্ষক / এইচআর" : "Accountant / HR");
         rightLabel = rightLabel || (isBn ? "কর্তৃপক্ষ / মালিকের স্বাক্ষর" : "Authorized / Owner");
@@ -75906,7 +75906,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
             const showSig = opts.showFooter !== false && opts.showSignatures !== false;
@@ -76041,7 +76041,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showFooter: true, showSignatures: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
             const showSig = opts.showFooter !== false && opts.showSignatures !== false;
@@ -76147,7 +76147,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultOrientation: "landscape",
           options: { showLogo: true, showFooter: true, showSignatures: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             if (isThermal) {
               return `<div style="font-family:monospace; font-size:11px; padding:6px; text-align:center;">${isBn ? "১–৩১ তারিখের পূর্ণাঙ্গ গ্রিডের জন্য A4 বা Legal (Landscape) পেপার নির্বাচন করুন।" : "Please select A4 or Legal (Landscape) for the 1–31 grid."}</div>`;
@@ -76258,7 +76258,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const ts = window.App.computeSingleStaffFullMonthTimesheet(staff, month, attendanceList, isBn);
             const wordsStr = window.App.formatPrintMoneyInWords(c.netPayable, isBn);
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
@@ -76397,7 +76397,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showFooter: true, showSignatures: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
             const showSig = opts.showFooter !== false && opts.showSignatures !== false;
@@ -76518,7 +76518,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showFooter: true, showSignatures: true, showWatermark: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const wordsStr = window.App.formatPrintMoneyInWords(sumNet, isBn);
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
@@ -76653,7 +76653,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true, showStamp: false },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const wordsStr = window.App.formatPrintMoneyInWords(finalPayAmt, isBn);
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
@@ -76822,7 +76822,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const wordsStr = window.App.formatPrintMoneyInWords(payNowAmt, isBn);
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
@@ -76961,7 +76961,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true, showStamp: false },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const wordsStr = window.App.formatPrintMoneyInWords(paidAmt, isBn);
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
@@ -77117,7 +77117,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showFooter: true, showSignatures: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
             const showSig = opts.showFooter !== false && opts.showSignatures !== false;
@@ -77232,7 +77232,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
             const showStaff = opts.showCustomer !== false;
@@ -77339,7 +77339,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showFooter: true, showSignatures: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
             const showSig = opts.showFooter !== false && opts.showSignatures !== false;
@@ -77432,7 +77432,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showFooter: true, showSignatures: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const wordsStr = window.App.formatPrintMoneyInWords(totalPaid, isBn);
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
@@ -77553,7 +77553,7 @@ window.App.deletePurchase = async function(purchaseId) {
           defaultFormat: "a4",
           options: { showLogo: true, showCustomer: true, showFooter: true, showSignatures: true, showWatermark: true },
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const wordsStr = window.App.formatPrintMoneyInWords(totalLifetimePaid, isBn);
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const showLogo = opts.showLogo !== false;
@@ -78048,7 +78048,7 @@ window.App.deletePurchase = async function(purchaseId) {
           docTitle: `Quotation_${q.id}`,
           defaultFormat: "a4",
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const wordsStr = window.App.formatPrintMoneyInWords ? window.App.formatPrintMoneyInWords(q.netTotal || 0, isBn) : "";
             if (isThermal) {
@@ -78609,7 +78609,7 @@ window.App.deletePurchase = async function(purchaseId) {
           docTitle: `PO_${po.id}`,
           defaultFormat: "a4",
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const wordsStr = window.App.formatPrintMoneyInWords ? window.App.formatPrintMoneyInWords(poTotal, isBn) : "";
             if (isThermal) {
@@ -79001,7 +79001,7 @@ window.App.deletePurchase = async function(purchaseId) {
     // 6. Fixed Assets & Depreciation Register (fixed_assets)
     // ============================================================================
     (function initStandaloneEnterpriseModulesSuite() {
-      const getIsBn = () => (((window.App?._activePrintRenderLang || window.App?.currentLang || "bn")) === "bn");
+      const getIsBn = () => (((window.App?._activePrintRenderLang || window.App?.currentLang || "en")) === "bn");
 
       // --------------------------------------------------------------------------
       // 1. WARRANTY, AFTER-SALES SERVICE & RMA CENTER (ওয়ারেন্টি ও সার্ভিসিং সেন্টার)
@@ -79915,7 +79915,7 @@ window.App.deletePurchase = async function(purchaseId) {
           docTitle: `Damage_Voucher_${r.id}`,
           defaultFormat: "a4",
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             if (isThermal) {
               return `
@@ -80456,7 +80456,7 @@ window.App.deletePurchase = async function(purchaseId) {
           docTitle: `Cheque_Voucher_${c.id}`,
           defaultFormat: "a4",
           renderHtml: (format, opts = {}) => {
-            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "bn") === "bn";
+            const isBn = ((opts && opts.printLanguage) || window.App?._activePrintRenderLang || window.App?.currentLang || "en") === "bn";
             const isThermal = format === "thermal" || format === "thermal-80" || format === "thermal-58" || format === "thermal_58";
             const chqTypeStr = c.chequeType === "Receivable"
               ? (isBn ? "প্রাপ্য চেক (কাস্টমার)" : "Receivable Cheque (Customer)")

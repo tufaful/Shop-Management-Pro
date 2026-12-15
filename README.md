@@ -56,6 +56,7 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 - [🌐 Live Web App](#-live-web-app)
 - [📖 Introduction & Executive Overview](#-introduction--executive-overview)
 - [🚀 Quick Links](#-quick-links)
+- [📸 Application Screenshots](#-application-screenshots)
 - [✨ Core Enterprise Highlights](#-core-enterprise-highlights)
   - [🛒 Point of Sale (POS) & Billing](#-point-of-sale-pos--billing)
   - [📊 Enterprise Reports Hub (12 Sub-Tabs)](#-enterprise-reports-hub-12-sub-tabs)
@@ -73,11 +74,11 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 - [🛠 Technical Stack & Architecture](#-technical-stack--architecture)
 - [🖨️ Multi-Format Thermal & Invoice Print Engine](#️-multi-format-thermal--invoice-print-engine)
 - [📥 Installation & Deployment](#-installation--deployment)
-  - [🌟 1. Commercial Database & SaaS Roadmap (suggestion.md)](#-1-commercial-database--saas-architecture-guide-recommended-reading)
-  - [🌐 2. Live Web Version](#2-live-web-version-instant-access)
-  - [💻 3. Direct Local Offline Usage](#3-direct-local-offline-usage-easiest)
-  - [☁️ 4. Static Web Hosting](#4-static-web-hosting)
+  - [🌟 Priority 1: Commercial Database & SaaS Architecture Guide](#-priority-1-commercial-database--saas-architecture-guide-multi-user--enterprise)
+  - [📱 Priority 2: Pre-Built Android APK](#-priority-2-pre-built-android-apk-ready-for-instant-installation)
+  - [💻 Priority 3: Browser Usage & Static Web Deployment (For Practice Only)](#-priority-3-browser-usage--static-web-deployment-for-practice-only)
 - [🔑 Default Login (If Setup Skipped)](#-default-login-if-setup-skipped)
+- [🛠️ Developer Emergency Recovery](#️-developer-emergency-recovery)
 - [⌨️ Keyboard Shortcuts Guide](#️-keyboard-shortcuts-guide)
 - [🤝 Developer Contact & Support](#-developer-contact--support)
 - [🛡 License](#-license)
@@ -91,9 +92,60 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 | **Live Web App** | [https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/) |
 | **GitHub Repository** | [https://github.com/tufaful/shop-management-pro](https://github.com/tufaful/shop-management-pro) |
 | **Database & SaaS Guide** | [suggestion.md](suggestion.md) |
+| **Developer Recovery Tool** | [developer_recovery.html](developer_recovery.html) |
 | **Developer Profile** | [https://github.com/tufaful](https://github.com/tufaful) |
 | **Support Email** | [tufaful.inbox@gmail.com](mailto:tufaful.inbox@gmail.com) |
 | **WhatsApp Support** | [https://wa.me/tufaful](https://wa.me/tufaful) |
+
+---
+
+## 📸 Application Screenshots
+
+All screenshots below are **live captures directly from Shop Management Pro** populated with realistic retail counter data.
+
+### Executive Dashboard & Live KPIs
+![Executive Dashboard](screenshots/03-dashboard.png)
+
+### 🚀 Onboarding & Session Security
+| First-Run Setup Wizard | Secure PIN / Password & 2FA Lock Screen |
+| :---: | :---: |
+| ![First-Run Setup Wizard](screenshots/01-first-run-setup.png) | ![Secure Session Lock Screen](screenshots/02-lock-screen.png) |
+
+### 🛒 Core Point of Sale (POS), Inventory & Procurement
+| Point of Sale (POS) Billing Terminal | Products & Inventory Stock Catalog |
+| :---: | :---: |
+| ![POS Terminal](screenshots/04-pos-terminal.png) | ![Products & Stock](screenshots/05-products-inventory.png) |
+
+| All Challans & Sales Invoices Hub | Purchase & Stock-In Management |
+| :---: | :---: |
+| ![Sales Invoices Hub](screenshots/06-invoices.png) | ![Purchases Management](screenshots/07-purchases.png) |
+
+### 👥 Customers, Suppliers & Due Collections
+| Customer Directory & Balances | Customer Due Book & Promise Follow-up |
+| :---: | :---: |
+| ![Customers Directory](screenshots/08-customers.png) | ![Due Book Ledger](screenshots/09-due-ledger.png) |
+
+| Supplier Directory & Payables | Installment / EMI Ledger & Schedules |
+| :---: | :---: |
+| ![Suppliers Directory](screenshots/10-suppliers.png) | ![EMI Installments Ledger](screenshots/16-emi-installments.png) |
+
+### 🏦 Multi-Account Finance, Cash Closing & Analytics
+| Bank & MFS Accounts (bKash, Nagad, Bank) | Daily Cash Closing & Reconciliation |
+| :---: | :---: |
+| ![Bank & MFS Accounts](screenshots/11-bank-mfs-ledger.png) | ![Daily Cash Closing](screenshots/12-cash-closing.png) |
+
+| Operating Expenses & Vouchers | Enterprise Reports & P&L Analytics Hub |
+| :---: | :---: |
+| ![Expenses Tracker](screenshots/13-expenses.png) | ![Enterprise Reports Hub](screenshots/14-reports-hub.png) |
+
+### 🚚 Delivery, HR Payroll, RBAC Security & Settings
+| Home Delivery & Courier COD Tracking | Staff Payroll, Attendance & HR Hub |
+| :---: | :---: |
+| ![Courier & COD Tracking](screenshots/15-deliveries-courier.png) | ![Staff Payroll & HR](screenshots/17-hr-payroll.png) |
+
+| Role-Based Access Control (RBAC) & 2FA | Shop Settings & System Configuration |
+| :---: | :---: |
+| ![Security RBAC & 2FA](screenshots/18-security-users-2fa.png) | ![Shop Settings](screenshots/19-settings.png) |
 
 ---
 
@@ -287,6 +339,31 @@ If you click **Skip** during the First-Run Setup Wizard, the application marks s
 
 ---
 
+## 🛠️ Developer Emergency Recovery
+
+**Shop Management Pro** includes an offline **Challenge-Response Emergency Recovery System** ([`developer_recovery.html`](developer_recovery.html)) designed for situations where a store owner loses **both** their PIN/password and their 2FA Authenticator access (or has 2FA disabled and cannot sign in)—allowing safe account restoration without wiping local IndexedDB business data.
+
+![Developer Recovery Tool](screenshots/20-developer-recovery.png)
+
+### How the Challenge-Response Workflow Works
+1. **Generate a Dynamic Challenge Code (Store App):**
+   - On the **Lock Screen**, click **Forgot Password?** → **Developer Rescue** (also accessible from **Security & Users** when logged in).
+   - The app displays a fresh dynamic **Challenge Code** (e.g., `CHL-XXXX-XXXX`). Copy and send this code to the developer or system administrator.
+2. **Compute the Master Rescue Token (`developer_recovery.html`):**
+   - Open [`developer_recovery.html`](developer_recovery.html) locally in any browser (runs 100% offline, supports English & Bengali, Light & Dark themes, token verification, and recent token history).
+   - Paste the customer's Challenge Code to generate the matching **Master Rescue Token** (`REC-XXXX-XXXX`), then copy or share it via WhatsApp.
+3. **Unlock & Reset Password (Store App):**
+   - The store owner enters the `REC-XXXX-XXXX` token along with a new password (minimum 4 characters) in the Developer Rescue modal to immediately regain full access while preserving all store data.
+
+### Quick Access Methods (For Administrators & Developers)
+- **Direct File:** Open [`developer_recovery.html`](developer_recovery.html) directly from the repository or a private admin folder.
+- **Keyboard Shortcut:** Press **`Ctrl + Alt + Shift + D`** inside the app.
+- **Hidden Modal Trigger:** Tap the 🛠️ wrench icon **10 times** in the **Developer Emergency Rescue** modal header.
+
+> ⚠️ **Production Deployment Security Warning:** Never deploy `developer_recovery.html` to public customer-facing servers or bundle it inside end-user APK builds. Keep this utility strictly private on the developer's or support administrator's own device.
+
+---
+
 ## ⌨️ Keyboard Shortcuts Guide
 
 | Shortcut | Action | Operational Description |
@@ -296,6 +373,7 @@ If you click **Skip** during the First-Run Setup Wizard, the application marks s
 | **`F8`** | Quick Checkout | Trigger POS checkout modal |
 | **`Alt + M`** | Navigation Menu | Open feature navigation drawer |
 | **`Alt + L`** | Toggle Language | Switch between English 🇬🇧 and Bengali (বাংলা) 🇧🇩 |
+| **`Ctrl + Alt + Shift + D`** | Developer Recovery | Open standalone `developer_recovery.html` rescue tool |
 | **`ESC`** | Close Modal | Dismiss any active modal dialog or print preview |
 
 ---

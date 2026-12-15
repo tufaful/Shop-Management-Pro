@@ -1,0 +1,16 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+
+# AI Studio & IDE/OS metadata
+.aistudio/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

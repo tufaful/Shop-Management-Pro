@@ -3,7 +3,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Netlify-00C7B7?style=for-the-badge&logo=netlify)](https://shopmanagementpro.netlify.app/)
 [![GitHub Profile](https://img.shields.io/badge/Developer-Tufaful%20Ambia-blue?style=for-the-badge&logo=github)](https://github.com/tufaful)
 [![Repository](https://img.shields.io/badge/GitHub-shop--management--pro-181717?style=for-the-badge&logo=github)](https://github.com/tufaful/shop-management-pro)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=for-the-badge)](https://opensource.org/licenses/Apache-2.0)
 [![Offline-First](https://img.shields.io/badge/Offline--First-100%25-brightgreen?style=for-the-badge)](#-technical-stack--architecture)
 [![Bilingual](https://img.shields.io/badge/Bilingual-English%20%7C%20Bengali-orange?style=for-the-badge)](#-technical-stack--architecture)
 
@@ -71,6 +71,7 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
   - [🏛️ Govt Sales Tax & VAT Ledger](#️-govt-sales-tax--vat-ledger)
   - [🔒 Security, Master PIN & Encrypted Vault](#-security-master-pin--encrypted-vault)
 - [📋 Complete Module Directory (35+ Modules)](#-complete-module-directory-35-modules)
+- [📁 Repository Structure](#-repository-structure)
 - [🛠 Technical Stack & Architecture](#-technical-stack--architecture)
 - [🖨️ Multi-Format Thermal & Invoice Print Engine](#️-multi-format-thermal--invoice-print-engine)
 - [📥 Installation & Deployment](#-installation--deployment)
@@ -91,8 +92,9 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 | :--- | :--- |
 | **Live Web App** | [https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/) |
 | **GitHub Repository** | [https://github.com/tufaful/shop-management-pro](https://github.com/tufaful/shop-management-pro) |
-| **Database & SaaS Guide** | [suggestion.md](suggestion.md) |
-| **Developer Recovery Tool** | [developer_recovery.html](developer_recovery.html) |
+| **Database & SaaS Guide** | [docs/suggestion.md](docs/suggestion.md) |
+| **Pre-Built Android APK** | [releases/Shop_Management_Pro_v1.0.0.APK](releases/Shop_Management_Pro_v1.0.0.APK) |
+| **Developer Recovery Tool** | [tools/developer_recovery.html](tools/developer_recovery.html) |
 | **Developer Profile** | [https://github.com/tufaful](https://github.com/tufaful) |
 | **Support Email** | [tufaful.inbox@gmail.com](mailto:tufaful.inbox@gmail.com) |
 | **WhatsApp Support** | [https://wa.me/tufaful](https://wa.me/tufaful) |
@@ -104,48 +106,48 @@ Shop Management Pro is designed to handle the daily operations of diverse busine
 All screenshots below are **live captures directly from Shop Management Pro** populated with realistic retail counter data.
 
 ### Executive Dashboard & Live KPIs
-![Executive Dashboard](screenshots/03-dashboard.png)
+![Executive Dashboard](docs/screenshots/03-dashboard.png)
 
 ### 🚀 Onboarding & Session Security
 | First-Run Setup Wizard | Secure PIN / Password & 2FA Lock Screen |
 | :---: | :---: |
-| ![First-Run Setup Wizard](screenshots/01-first-run-setup.png) | ![Secure Session Lock Screen](screenshots/02-lock-screen.png) |
+| ![First-Run Setup Wizard](docs/screenshots/01-first-run-setup.png) | ![Secure Session Lock Screen](docs/screenshots/02-lock-screen.png) |
 
 ### 🛒 Core Point of Sale (POS), Inventory & Procurement
 | Point of Sale (POS) Billing Terminal | Products & Inventory Stock Catalog |
 | :---: | :---: |
-| ![POS Terminal](screenshots/04-pos-terminal.png) | ![Products & Stock](screenshots/05-products-inventory.png) |
+| ![POS Terminal](docs/screenshots/04-pos-terminal.png) | ![Products & Stock](docs/screenshots/05-products-inventory.png) |
 
 | All Challans & Sales Invoices Hub | Purchase & Stock-In Management |
 | :---: | :---: |
-| ![Sales Invoices Hub](screenshots/06-invoices.png) | ![Purchases Management](screenshots/07-purchases.png) |
+| ![Sales Invoices Hub](docs/screenshots/06-invoices.png) | ![Purchases Management](docs/screenshots/07-purchases.png) |
 
 ### 👥 Customers, Suppliers & Due Collections
 | Customer Directory & Balances | Customer Due Book & Promise Follow-up |
 | :---: | :---: |
-| ![Customers Directory](screenshots/08-customers.png) | ![Due Book Ledger](screenshots/09-due-ledger.png) |
+| ![Customers Directory](docs/screenshots/08-customers.png) | ![Due Book Ledger](docs/screenshots/09-due-ledger.png) |
 
 | Supplier Directory & Payables | Installment / EMI Ledger & Schedules |
 | :---: | :---: |
-| ![Suppliers Directory](screenshots/10-suppliers.png) | ![EMI Installments Ledger](screenshots/16-emi-installments.png) |
+| ![Suppliers Directory](docs/screenshots/10-suppliers.png) | ![EMI Installments Ledger](docs/screenshots/16-emi-installments.png) |
 
 ### 🏦 Multi-Account Finance, Cash Closing & Analytics
 | Bank & MFS Accounts (bKash, Nagad, Bank) | Daily Cash Closing & Reconciliation |
 | :---: | :---: |
-| ![Bank & MFS Accounts](screenshots/11-bank-mfs-ledger.png) | ![Daily Cash Closing](screenshots/12-cash-closing.png) |
+| ![Bank & MFS Accounts](docs/screenshots/11-bank-mfs-ledger.png) | ![Daily Cash Closing](docs/screenshots/12-cash-closing.png) |
 
 | Operating Expenses & Vouchers | Enterprise Reports & P&L Analytics Hub |
 | :---: | :---: |
-| ![Expenses Tracker](screenshots/13-expenses.png) | ![Enterprise Reports Hub](screenshots/14-reports-hub.png) |
+| ![Expenses Tracker](docs/screenshots/13-expenses.png) | ![Enterprise Reports Hub](docs/screenshots/14-reports-hub.png) |
 
 ### 🚚 Delivery, HR Payroll, RBAC Security & Settings
 | Home Delivery & Courier COD Tracking | Staff Payroll, Attendance & HR Hub |
 | :---: | :---: |
-| ![Courier & COD Tracking](screenshots/15-deliveries-courier.png) | ![Staff Payroll & HR](screenshots/17-hr-payroll.png) |
+| ![Courier & COD Tracking](docs/screenshots/15-deliveries-courier.png) | ![Staff Payroll & HR](docs/screenshots/17-hr-payroll.png) |
 
 | Role-Based Access Control (RBAC) & 2FA | Shop Settings & System Configuration |
 | :---: | :---: |
-| ![Security RBAC & 2FA](screenshots/18-security-users-2fa.png) | ![Shop Settings](screenshots/19-settings.png) |
+| ![Security RBAC & 2FA](docs/screenshots/18-security-users-2fa.png) | ![Shop Settings](docs/screenshots/19-settings.png) |
 
 ---
 
@@ -243,6 +245,28 @@ All screenshots below are **live captures directly from Shop Management Pro** po
 
 ---
 
+## 📁 Repository Structure
+
+```text
+shop-management-pro/
+├── index.html                          # Standalone offline-first web application
+├── favicon.ico                         # Application icon
+├── README.md                           # Project overview, screenshots & deployment guide
+├── LICENSE                             # Apache License 2.0
+├── .gitignore                          # Git ignore rules
+├── .github/
+│   └── ISSUE_TEMPLATE/                 # Bug report & feature request templates
+├── docs/
+│   ├── suggestion.md                   # Commercial Database & SaaS Architecture Guide
+│   └── screenshots/                    # 20 live application screenshots
+├── releases/
+│   └── Shop_Management_Pro_v1.0.0.APK  # Pre-built installable Android APK
+└── tools/
+    └── developer_recovery.html         # Offline Challenge-Response Emergency Recovery Tool
+```
+
+---
+
 ## 🛠 Technical Stack & Architecture
 
 - **Runtime Architecture:** Pure Vanilla TypeScript / JavaScript with reactive DOM rendering (Zero external frontend frameworks).
@@ -273,7 +297,7 @@ Shop Management Pro is engineered for zero-friction portability. Depending on yo
 > If you run this application directly in a standard web browser (Chrome, Safari, Edge) or static hosting without an external database, **all your business records (sales, inventory, customers) are stored locally in your browser's IndexedDB**.  
 > * **Risk Notice:** Clearing browser cache, uninstalling the browser, or using "Incognito/Private" mode will permanently erase your data unless you regularly export backups via the encrypted vault!  
 > * **💡 Strategic Recommendation:**  
->   * **For Multi-User / Multi-Branch / High Security:** **DO NOT rely solely on local browser storage.** Always follow **Priority 1** below (`suggestion.md`) for robust cloud synchronization or dedicated SQL databases.  
+>   * **For Multi-User / Multi-Branch / High Security:** **DO NOT rely solely on local browser storage.** Always follow **Priority 1** below (`docs/suggestion.md`) for robust cloud synchronization or dedicated SQL databases.  
 >   * **For Single User / Single Counter:** Follow **Priority 2** below to package the app into a secure Android APK or run as a standalone offline tool.
 
 ---
@@ -281,7 +305,7 @@ Shop Management Pro is engineered for zero-friction portability. Depending on yo
 ### 🌟 Priority 1: Commercial Database & SaaS Architecture Guide (Multi-User & Enterprise)
 > 📘 **Looking to scale, connect an external database, or launch as a commercial SaaS?**  
 > Read the exhaustive architectural roadmap covering local database integration, zero-cost Google Drive syncing, and multi-tenant SaaS business models:  
-> 🔗 **[`suggestion.md` — Commercial SaaS & Database Integration Guide](suggestion.md)**
+> 🔗 **[`docs/suggestion.md` — Commercial SaaS & Database Integration Guide](docs/suggestion.md)**
 
 * **Key Pathways Detailed:**
   1. *Zero-Cost Google Drive Sync* (`IndexedDB` + Google Drive API for lifetime 100% free multi-device backup).
@@ -295,8 +319,8 @@ Shop Management Pro is engineered for zero-friction portability. Depending on yo
 If you want to use **Shop Management Pro** immediately as a native Android app on your phone, tablet, or touch POS terminal without compiling code:
 
 * **📦 Download Pre-Built APK:**  
-  Download the official pre-built APK directly from this repository root:  
-  👉 **[`Shop_Management_Pro_v1.0.0.APK`](Shop_Management_Pro_v1.0.0.APK)**
+  Download the official pre-built APK directly from the `releases/` folder:  
+  👉 **[`releases/Shop_Management_Pro_v1.0.0.APK`](releases/Shop_Management_Pro_v1.0.0.APK)**
 
 * **📲 How to Install:**
   1. Download `Shop_Management_Pro_v1.0.0.APK` to your Android device or POS terminal.
@@ -341,26 +365,26 @@ If you click **Skip** during the First-Run Setup Wizard, the application marks s
 
 ## 🛠️ Developer Emergency Recovery
 
-**Shop Management Pro** includes an offline **Challenge-Response Emergency Recovery System** ([`developer_recovery.html`](developer_recovery.html)) designed for situations where a store owner loses **both** their PIN/password and their 2FA Authenticator access (or has 2FA disabled and cannot sign in)—allowing safe account restoration without wiping local IndexedDB business data.
+**Shop Management Pro** includes an offline **Challenge-Response Emergency Recovery System** ([`tools/developer_recovery.html`](tools/developer_recovery.html)) designed for situations where a store owner loses **both** their PIN/password and their 2FA Authenticator access (or has 2FA disabled and cannot sign in)—allowing safe account restoration without wiping local IndexedDB business data.
 
-![Developer Recovery Tool](screenshots/20-developer-recovery.png)
+![Developer Recovery Tool](docs/screenshots/20-developer-recovery.png)
 
 ### How the Challenge-Response Workflow Works
 1. **Generate a Dynamic Challenge Code (Store App):**
    - On the **Lock Screen**, click **Forgot Password?** → **Developer Rescue** (also accessible from **Security & Users** when logged in).
    - The app displays a fresh dynamic **Challenge Code** (e.g., `CHL-XXXX-XXXX`). Copy and send this code to the developer or system administrator.
-2. **Compute the Master Rescue Token (`developer_recovery.html`):**
-   - Open [`developer_recovery.html`](developer_recovery.html) locally in any browser (runs 100% offline, supports English & Bengali, Light & Dark themes, token verification, and recent token history).
+2. **Compute the Master Rescue Token (`tools/developer_recovery.html`):**
+   - Open [`tools/developer_recovery.html`](tools/developer_recovery.html) locally in any browser (runs 100% offline, supports English & Bengali, Light & Dark themes, token verification, and recent token history).
    - Paste the customer's Challenge Code to generate the matching **Master Rescue Token** (`REC-XXXX-XXXX`), then copy or share it via WhatsApp.
 3. **Unlock & Reset Password (Store App):**
    - The store owner enters the `REC-XXXX-XXXX` token along with a new password (minimum 4 characters) in the Developer Rescue modal to immediately regain full access while preserving all store data.
 
 ### Quick Access Methods (For Administrators & Developers)
-- **Direct File:** Open [`developer_recovery.html`](developer_recovery.html) directly from the repository or a private admin folder.
+- **Direct File:** Open [`tools/developer_recovery.html`](tools/developer_recovery.html) directly from the repository or a private admin folder.
 - **Keyboard Shortcut:** Press **`Ctrl + Alt + Shift + D`** inside the app.
 - **Hidden Modal Trigger:** Tap the 🛠️ wrench icon **10 times** in the **Developer Emergency Rescue** modal header.
 
-> ⚠️ **Production Deployment Security Warning:** Never deploy `developer_recovery.html` to public customer-facing servers or bundle it inside end-user APK builds. Keep this utility strictly private on the developer's or support administrator's own device.
+> ⚠️ **Production Deployment Security Warning:** Never deploy `tools/developer_recovery.html` to public customer-facing servers or bundle it inside end-user APK builds. Keep this utility strictly private on the developer's or support administrator's own device.
 
 ---
 
@@ -373,7 +397,7 @@ If you click **Skip** during the First-Run Setup Wizard, the application marks s
 | **`F8`** | Quick Checkout | Trigger POS checkout modal |
 | **`Alt + M`** | Navigation Menu | Open feature navigation drawer |
 | **`Alt + L`** | Toggle Language | Switch between English 🇬🇧 and Bengali (বাংলা) 🇧🇩 |
-| **`Ctrl + Alt + Shift + D`** | Developer Recovery | Open standalone `developer_recovery.html` rescue tool |
+| **`Ctrl + Alt + Shift + D`** | Developer Recovery | Open standalone `tools/developer_recovery.html` rescue tool |
 | **`ESC`** | Close Modal | Dismiss any active modal dialog or print preview |
 
 ---
@@ -391,10 +415,22 @@ If you click **Skip** during the First-Run Setup Wizard, the application marks s
 
 ## 🛡 License
 
-Distributed under the **[MIT License](LICENSE)**.
+Distributed under the **[Apache License, Version 2.0](LICENSE)**. See [`LICENSE`](LICENSE) for the full license text and patent grant terms.
 
 ```text
-Copyright (c) 2026 Tufaful Ambia
+Copyright 2026 Tufaful Ambia
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 ```
 
 Developed with ❤️ by **Tufaful Ambia**.

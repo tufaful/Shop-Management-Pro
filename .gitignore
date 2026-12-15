@@ -1,6 +1,7 @@
 # Dependencies & build outputs
 node_modules/
 dist/
+bun.lock
 
 # Environment & local secrets
 .env

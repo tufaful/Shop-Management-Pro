@@ -33525,7 +33525,7 @@ async function renderReports(container) {
           "success"
         );
         setTimeout(() => {
-          window.open("developer_recovery.html", "_blank");
+          window.open("tools/developer_recovery.html", "_blank");
         }, 400);
       }
     },
@@ -34470,7 +34470,7 @@ async function renderReports(container) {
           // Secret Developer Recovery Shortcut: Ctrl + Alt + Shift + D
           if (e.ctrlKey && e.altKey && e.shiftKey && (e.key === "D" || e.key === "d")) {
             e.preventDefault();
-            window.open("developer_recovery.html", "_blank");
+            window.open("tools/developer_recovery.html", "_blank");
           }
 
           // Physical keyboard listener for PIN lock screen keypad

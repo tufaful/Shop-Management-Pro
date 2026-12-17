@@ -17,6 +17,8 @@ Unlike subscription-based cloud POS systems that lock your records on third-part
 
 - **Zero External Cloud or Monthly Fees:** Never depends on Google, Firebase, external databases, or recurring SaaS licenses.
 - **Run Offline or Self-Host Anywhere:** Use standalone on a single browser (`index.html`) or Android APK (**IndexedDB**), or host on your own **Server PC (Shop LAN)** or **Linux VPS (HTTPS)** using the built-in **SQLite** database for real-time multi-device synchronization.
+- **Smart QR Pairing & Direct Server Link:** Instantly link new Android APK installs or counter browsers to your shop server by scanning a **Pairing QR Code** or entering your server address.
+- **Live SQLite Telemetry & Database Dashboard:** Monitor database disk size (WAL engine), sync revisions, active records, tombstones, connected clients, and download encrypted server SQLite backups directly from Settings.
 - **Uninterrupted Counter Speed:** Sub-millisecond local IndexedDB reads/writes with background outbox sync keep billing instant even when Wi-Fi flickers.
 - **Bilingual UI & Thermal Receipts:** Full native support for **English 🇬🇧** and **Bengali (বাংলা) 🇧🇩** with instant switching.
 
@@ -41,7 +43,7 @@ Unlike subscription-based cloud POS systems that lock your records on third-part
 | Deployment Mode | Ideal For | Data Storage | Instructions |
 | :--- | :--- | :--- | :--- |
 | **1. Single-PC Quick Start** | 1 computer with zero installation | Browser `IndexedDB` | [INSTALL.md → Section 1](INSTALL.md#1-single-pc-quick-start-offline-browser) |
-| **2. Android Mobile App (APK)** | Mobile POS (100% offline or synced to server) | Device `IndexedDB` (or synced `SQLite`) | [INSTALL.md → Section 2](INSTALL.md#2-android-mobile-app-apk-installation) |
+| **2. Android Mobile App (APK)** | Mobile POS with Pairing QR / LAN sync | Device `IndexedDB` (or synced `SQLite`) | [INSTALL.md → Section 2](INSTALL.md#2-android-mobile-app-apk-installation) |
 | **3. Shop LAN Multi-Device** | Multiple counter PCs + phones on shop Wi-Fi | **Server PC** local `SQLite` | [INSTALL.md → Section 3](INSTALL.md#3-shop-lan-multi-device-setup-server-pc--counters--mobiles) |
 | **4. VPS / Website Domain (HTTPS)** | Multi-branch or remote access via custom URL | **Your VPS** local `SQLite` | [INSTALL.md → Section 4](INSTALL.md#4-vps--live-website-hosting-https) |
 
@@ -84,7 +86,7 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 ![Executive Dashboard](docs/screenshots/03-dashboard.png)
 
 ### 🚀 Onboarding & Session Security
-| First-Run Setup Wizard | Secure PIN / Password & 2FA Lock Screen |
+| First-Run Setup Wizard (New / Server Connect) | Secure PIN / Password & 2FA Lock Screen |
 | :---: | :---: |
 | ![First-Run Setup Wizard](docs/screenshots/01-first-run-setup.png) | ![Secure Session Lock Screen](docs/screenshots/02-lock-screen.png) |
 
@@ -120,7 +122,7 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 | :---: | :---: |
 | ![Courier & COD Tracking](docs/screenshots/15-deliveries-courier.png) | ![Staff Payroll & HR](docs/screenshots/17-hr-payroll.png) |
 
-| Role-Based Access Control (RBAC) & 2FA | Shop Settings & System Configuration |
+| Role-Based Access Control (RBAC) & 2FA | Shop Settings, QR Pairing & SQLite Telemetry |
 | :---: | :---: |
 | ![Security RBAC & 2FA](docs/screenshots/18-security-users-2fa.png) | ![Shop Settings](docs/screenshots/19-settings.png) |
 
@@ -134,6 +136,7 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 - **🏦 Multi-Account Finance & Cash Closing:** Manage cash drawers, commercial banks, mobile banking accounts, inter-account transfers, and daily shift cash closing variance logs.
 - **👔 HR, Payroll, Warranty & Operations:** Staff directory, monthly salary vouchers, leave registers, serialized warranty/repair lifecycle tracking, combo bundles, and loyalty points.
 - **🔒 Role-Based Security & Encrypted Vault:** Owner/Manager/Cashier RBAC permissions, Master PIN scope locks, 2FA TOTP Authenticator, financial lock dates, soft-delete Recycle Bin, and AES-256 encrypted backups.
+- **🖥️ Self-Hosted Server & Pairing QR:** Link Android APKs and multi-device counters instantly via Pairing QR codes and monitor live database telemetry from the Settings dashboard.
 
 ---
 
@@ -148,7 +151,7 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 | **Finance & Accounts** | Cash Book · Bank & MFS Accounts · Daily Cash Closing · Operating Expenses · Other Income · VAT Ledger · Capital Account · Recurring Payments |
 | **Enterprise Ops** | Courier & COD Tracking · Fixed Assets Valuation · Damage Write-offs · HR & Payroll · Staff Leaves · Warranty Center · Combo Packs |
 | **Reports & Audits** | 12-Tab Reports Hub · Profit & Loss Statement · Inventory Valuation · Stock Audit & Ledger Reconciliation |
-| **Security & System** | Owner/Staff Lock Screen · 2FA TOTP · Master PIN Locks · Financial Lock Date · Recycle Bin · Encrypted Vault Backup · Shop & Printer Settings |
+| **Security & System** | Owner/Staff Lock Screen · 2FA TOTP · Master PIN Locks · Financial Lock Date · Recycle Bin · Vault Backup · Pairing QR & Server Dashboard |
 
 ---
 
@@ -164,9 +167,10 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 - **Frontend Core:** Modular HTML5/CSS3/JS application (`index.html`) paired with a lightweight Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
 - **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, and atomic `BEGIN IMMEDIATE` multi-store commits.
+- **Real-Time WebSocket Sync:** Instant live multi-device synchronization via `/ws/sync` with fallback polling, auto-reconnect, and optional remote update toasts.
 - **Zero-Dependency Auth & Session Security:** Server-salted `scrypt` password hashing, timing-safe checks, RFC 6238 2FA TOTP verification, and HMAC-SHA256 Bearer session tokens held strictly in client memory.
 - **Offline-First Resilience:** Local browser **IndexedDB** with write-through in-memory caching and persistent mutation outbox synchronization for uninterrupted offline operation.
-- **Dual-Mode Android APK:** Capacitor 7 Android app that runs 100% standalone offline on IndexedDB by default, or connects optionally via **Settings → Database Storage → Self-Hosted Server URL** to sync with any Shop LAN Server PC or VPS.
+- **Dual-Mode Android APK & Pairing:** Capacitor 7 Android app supporting direct server connection via URL or scanned Pairing QR codes.
 
 ---
 
@@ -174,17 +178,17 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 ```text
 Shop-Management-Pro/
-├── index.html                          # Core offline-first application (35+ modules)
-├── server.ts                           # Self-hosted Express server (auth + atomic SQLite sync)
+├── index.html                          # Core offline-first application (35+ modules + onboarding)
+├── server.ts                           # Self-hosted Express server (auth + WS sync + stats & backup)
 ├── src/
-│   ├── db/sqliteStore.ts               # Built-in Node.js SQLite (WAL) store & schema
+│   ├── db/sqliteStore.ts               # Built-in Node.js SQLite (WAL) store & telemetry
 │   ├── middleware/selfAuth.ts          # In-memory HMAC session token verification & revocation
-│   └── sql-sync-client.ts              # Offline outbox + self-hosted Server URL sync bridge
+│   └── sql-sync-client.ts              # Offline outbox + WebSocket real-time sync client
 ├── favicon.ico                         # Application icon
 ├── package.json & vite.config.ts       # Build scripts & Vite configuration
 ├── .env.example                        # Server database path & origin configuration template
 ├── capacitor.config.json               # Capacitor 7 Android wrapper configuration
-├── INSTALL.md                          # Complete setup, LAN, VPS, APK & backup guide
+├── INSTALL.md                          # Complete setup, LAN, VPS, APK & pairing QR guide
 ├── LICENSE                             # GNU General Public License v3.0 (GPL-3.0)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/                 # Bug report & feature request templates
@@ -201,11 +205,11 @@ Shop-Management-Pro/
 
 ## 🔑 First-Run Setup & Account Security
 
-When you launch **Shop Management Pro** for the first time, the **First-Run Setup Wizard** immediately presents **Step 1: Admin & Security**:
+When you launch **Shop Management Pro** for the first time, the **First-Run Setup Wizard** gives you two clear paths on Step 1:
 
-1. **Mandatory Step 1 — Owner Password/PIN:** You must set your Owner name, username (default `admin`), and your own secure Password or 4/6-digit PIN. The **Skip** button is strictly hidden on Step 1 to prevent insecure default passwords.
-2. **Flexible Step 2–4 (Optional Skip):** Once your Owner credentials are confirmed, you can proceed through Language & Theme, Store Identity, and Business Type, or click **Skip for now** to launch immediately with standard retail presets.
-3. **No Dummy Staff Accounts:** Only your verified Owner account is created. To add cashiers, managers, or counter operators, go to **Staff & Security** anytime to assign separate roles and permissions.
+1. **Create New Store (Offline / Local Setup):** Set your Owner name, username (default `admin`), and password or PIN. The Setup Wizard guides you through language, store identity, and business presets.
+2. **Connect to Existing Server (Direct Server Link):** Enter your self-hosted server URL or tap **Scan QR** to scan the **Pairing QR Code** from your main PC. Once connected, staff accounts load instantly onto the Login Screen.
+3. **Lock Screen Server Switch:** Use the **Server Connection** button right on the Lock Screen to switch servers or switch to standalone offline mode anytime before logging in.
 
 > **Security Notice:** All user passwords and PINs are securely salted and hashed via Node.js `scrypt` and client-side PBKDF2/SHA-256. Plaintext credentials are never saved.
 

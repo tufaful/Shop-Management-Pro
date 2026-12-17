@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -167,7 +168,32 @@ export function getSqliteDb(): DatabaseSync {
       ops_count INTEGER NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS sync_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `);
+
+  // Safe schema migration for existing SQLite databases: add monotonic revision column `rev`
+  const cols = db.prepare('PRAGMA table_info(shop_records)').all() as unknown as Array<{ name: string }>;
+  const hasRevCol = cols.some((c) => c.name === 'rev');
+  if (!hasRevCol) {
+    db.exec(`
+      ALTER TABLE shop_records ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
+      UPDATE shop_records SET rev = 1 WHERE rev = 0;
+    `);
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_shop_records_rev ON shop_records (rev);
+  `);
+
+  const revMeta = db.prepare("SELECT value FROM sync_meta WHERE key = 'latest_rev'").get() as { value?: string } | undefined;
+  if (!revMeta) {
+    const maxRow = db.prepare('SELECT COALESCE(MAX(rev), 0) AS max_rev FROM shop_records').get() as { max_rev?: number } | undefined;
+    const initialRev = Number(maxRow?.max_rev ?? 0);
+    db.prepare("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('latest_rev', ?)").run(String(initialRev));
+  }
 
   dbInstance = db;
   return db;
@@ -294,35 +320,55 @@ export function findAuthUser(userId?: string, username?: string): AuthUserRow | 
   return null;
 }
 
-function executeSyncOpsOnOpenTx(db: DatabaseSync, actorUserId: string, ops: SyncOperation[]): number {
-  if (!ops.length) return 0;
+function getLatestRevFromDb(db: DatabaseSync): number {
+  const row = db.prepare("SELECT value FROM sync_meta WHERE key = 'latest_rev'").get() as { value?: string } | undefined;
+  if (row && row.value !== undefined) {
+    const parsed = Number(row.value);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+  }
+  const maxRow = db.prepare('SELECT COALESCE(MAX(rev), 0) AS max_rev FROM shop_records').get() as { max_rev?: number } | undefined;
+  return Number(maxRow?.max_rev ?? 0);
+}
 
+function executeSyncOpsOnOpenTx(
+  db: DatabaseSync,
+  actorUserId: string,
+  ops: SyncOperation[],
+): { applied: number; rev: number; changedStores: string[] } {
+  const currentRev = getLatestRevFromDb(db);
+  if (!ops.length) return { applied: 0, rev: currentRev, changedStores: [] };
+
+  const nextRev = currentRev + 1;
   const nowIso = new Date().toISOString();
   const upsertStmt = db.prepare(
-    `INSERT INTO shop_records (store_name, record_id, payload_json, deleted, client_updated_at, server_updated_at)
-     VALUES (?, ?, ?, 0, ?, ?)
+    `INSERT INTO shop_records (store_name, record_id, payload_json, deleted, client_updated_at, server_updated_at, rev)
+     VALUES (?, ?, ?, 0, ?, ?, ?)
      ON CONFLICT (store_name, record_id) DO UPDATE SET
        payload_json = excluded.payload_json,
        deleted = 0,
        client_updated_at = excluded.client_updated_at,
-       server_updated_at = excluded.server_updated_at`,
+       server_updated_at = excluded.server_updated_at,
+       rev = excluded.rev`,
   );
   const deleteStmt = db.prepare(
-    `INSERT INTO shop_records (store_name, record_id, payload_json, deleted, client_updated_at, server_updated_at)
-     VALUES (?, ?, '{}', 1, ?, ?)
+    `INSERT INTO shop_records (store_name, record_id, payload_json, deleted, client_updated_at, server_updated_at, rev)
+     VALUES (?, ?, '{}', 1, ?, ?, ?)
      ON CONFLICT (store_name, record_id) DO UPDATE SET
        payload_json = '{}',
        deleted = 1,
        client_updated_at = excluded.client_updated_at,
-       server_updated_at = excluded.server_updated_at`,
+       server_updated_at = excluded.server_updated_at,
+       rev = excluded.rev`,
   );
   const clearStmt = db.prepare(
     `UPDATE shop_records
-     SET payload_json = '{}', deleted = 1, client_updated_at = ?, server_updated_at = ?
+     SET payload_json = '{}', deleted = 1, client_updated_at = ?, server_updated_at = ?, rev = ?
      WHERE store_name = ? AND deleted = 0`,
   );
 
   let appliedCount = 0;
+  const changedStoreSet = new Set<string>();
+
   for (const op of ops) {
     if (!op || !ALLOWED_STORES.has(op.store)) continue;
     const clientTs = op.clientUpdatedAt || nowIso;
@@ -330,24 +376,36 @@ function executeSyncOpsOnOpenTx(db: DatabaseSync, actorUserId: string, ops: Sync
     if (op.op === 'put' && op.item && typeof op.item === 'object') {
       const recId = String(op.recordId || op.item['id'] || '').trim();
       if (!recId) continue;
-      upsertStmt.run(op.store, recId, JSON.stringify(op.item), clientTs, nowIso);
+      upsertStmt.run(op.store, recId, JSON.stringify(op.item), clientTs, nowIso, nextRev);
+      changedStoreSet.add(op.store);
       appliedCount++;
     } else if (op.op === 'delete' && op.recordId) {
-      deleteStmt.run(op.store, String(op.recordId), clientTs, nowIso);
+      deleteStmt.run(op.store, String(op.recordId), clientTs, nowIso, nextRev);
+      changedStoreSet.add(op.store);
       appliedCount++;
     } else if (op.op === 'clear') {
-      clearStmt.run(clientTs, nowIso, op.store);
+      clearStmt.run(clientTs, nowIso, nextRev, op.store);
+      changedStoreSet.add(op.store);
       appliedCount++;
     }
   }
 
-  db.prepare('INSERT INTO sync_batches (actor_user_id, ops_count, created_at) VALUES (?, ?, ?)').run(
-    actorUserId,
-    appliedCount,
-    nowIso,
-  );
+  let finalRev = currentRev;
+  if (appliedCount > 0) {
+    finalRev = nextRev;
+    db.prepare("INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('latest_rev', ?)").run(String(finalRev));
+    db.prepare('INSERT INTO sync_batches (actor_user_id, ops_count, created_at) VALUES (?, ?, ?)').run(
+      actorUserId,
+      appliedCount,
+      nowIso,
+    );
+  }
 
-  return appliedCount;
+  return {
+    applied: appliedCount,
+    rev: finalRev,
+    changedStores: Array.from(changedStoreSet),
+  };
 }
 
 export function claimFirstRunSetup(params: {
@@ -516,18 +574,29 @@ export function upsertAuthUser(input: {
   };
 }
 
+export function getLatestRevision(): number {
+  const db = getSqliteDb();
+  return getLatestRevFromDb(db);
+}
+
 export function applySyncBatch(
   actorUserId: string,
   ops: SyncOperation[],
-): { ok: true; applied: number; serverTime: string } {
+): { ok: true; applied: number; rev: number; changedStores: string[]; serverTime: string } {
   const db = getSqliteDb();
   const serverTime = new Date().toISOString();
 
   db.exec('BEGIN IMMEDIATE');
   try {
-    const applied = executeSyncOpsOnOpenTx(db, actorUserId, ops);
+    const result = executeSyncOpsOnOpenTx(db, actorUserId, ops);
     db.exec('COMMIT');
-    return { ok: true, applied, serverTime };
+    return {
+      ok: true,
+      applied: result.applied,
+      rev: result.rev,
+      changedStores: result.changedStores,
+      serverTime,
+    };
   } catch (err) {
     try {
       db.exec('ROLLBACK');
@@ -541,9 +610,11 @@ export function applySyncBatch(
 export function getBootstrapData(): {
   stores: Record<string, Record<string, unknown>[]>;
   tombstones: Record<string, string[]>;
+  latestRev: number;
   serverTime: string;
 } {
   const db = getSqliteDb();
+  const latestRev = getLatestRevFromDb(db);
   const rows = db
     .prepare('SELECT store_name, record_id, payload_json, deleted FROM shop_records')
     .all() as unknown as Array<{
@@ -575,6 +646,183 @@ export function getBootstrapData(): {
   return {
     stores,
     tombstones,
+    latestRev,
     serverTime: new Date().toISOString(),
   };
+}
+
+export function getChangesSince(sinceRev: number): {
+  sinceRev: number;
+  latestRev: number;
+  serverTime: string;
+  puts: Array<{ store: string; recordId: string; item: Record<string, unknown>; rev: number; serverUpdatedAt: string }>;
+  deletes: Array<{ store: string; recordId: string; rev: number; serverUpdatedAt: string }>;
+} {
+  const db = getSqliteDb();
+  const cleanSince = Number.isFinite(sinceRev) && sinceRev >= 0 ? Math.floor(sinceRev) : 0;
+  const latestRev = getLatestRevFromDb(db);
+  const serverTime = new Date().toISOString();
+
+  if (cleanSince >= latestRev) {
+    return { sinceRev: cleanSince, latestRev, serverTime, puts: [], deletes: [] };
+  }
+
+  const rows = db
+    .prepare(
+      `SELECT store_name, record_id, payload_json, deleted, server_updated_at, rev
+       FROM shop_records
+       WHERE rev > ?
+       ORDER BY rev ASC`,
+    )
+    .all(cleanSince) as unknown as Array<{
+    store_name: string;
+    record_id: string;
+    payload_json: string;
+    deleted: number;
+    server_updated_at: string;
+    rev: number;
+  }>;
+
+  const puts: Array<{ store: string; recordId: string; item: Record<string, unknown>; rev: number; serverUpdatedAt: string }> = [];
+  const deletes: Array<{ store: string; recordId: string; rev: number; serverUpdatedAt: string }> = [];
+
+  for (const row of rows) {
+    if (!ALLOWED_STORES.has(row.store_name)) continue;
+    if (row.deleted === 1) {
+      deletes.push({
+        store: row.store_name,
+        recordId: row.record_id,
+        rev: Number(row.rev),
+        serverUpdatedAt: row.server_updated_at,
+      });
+    } else {
+      try {
+        const parsed = JSON.parse(row.payload_json) as Record<string, unknown>;
+        puts.push({
+          store: row.store_name,
+          recordId: row.record_id,
+          item: parsed,
+          rev: Number(row.rev),
+          serverUpdatedAt: row.server_updated_at,
+        });
+      } catch {
+        // skip corrupted row
+      }
+    }
+  }
+
+  return {
+    sinceRev: cleanSince,
+    latestRev,
+    serverTime,
+    puts,
+    deletes,
+  };
+}
+
+export function getServerDatabaseStats(): {
+  engine: string;
+  dbSizeBytes: number;
+  latestRev: number;
+  activeRecordsTotal: number;
+  tombstonesTotal: number;
+  batchesTotal: number;
+  usersTotal: number;
+  activeUsersTotal: number;
+  storeCounts: Record<string, number>;
+  serverTime: string;
+} {
+  const db = getSqliteDb();
+  const dbPath = resolveDatabasePath();
+
+  let dbSizeBytes = 0;
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      const target = dbPath + suffix;
+      if (fs.existsSync(target)) {
+        dbSizeBytes += fs.statSync(target).size;
+      }
+    } catch {
+      // ignore stat errors
+    }
+  }
+
+  const latestRev = getLatestRevFromDb(db);
+  const storeRows = db
+    .prepare(
+      `SELECT store_name, deleted, COUNT(*) AS cnt
+       FROM shop_records
+       GROUP BY store_name, deleted`,
+    )
+    .all() as unknown as Array<{ store_name: string; deleted: number; cnt: number }>;
+
+  let activeRecordsTotal = 0;
+  let tombstonesTotal = 0;
+  const storeCounts: Record<string, number> = {};
+
+  for (const row of storeRows) {
+    if (!ALLOWED_STORES.has(row.store_name)) continue;
+    const count = Number(row.cnt ?? 0);
+    if (row.deleted === 1) {
+      tombstonesTotal += count;
+    } else {
+      activeRecordsTotal += count;
+      storeCounts[row.store_name] = count;
+    }
+  }
+
+  const batchRow = db.prepare('SELECT COUNT(*) AS cnt FROM sync_batches').get() as { cnt?: number } | undefined;
+  const usersRow = db
+    .prepare(
+      `SELECT COUNT(*) AS total_cnt,
+              SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active_cnt
+       FROM auth_users`,
+    )
+    .get() as { total_cnt?: number; active_cnt?: number } | undefined;
+
+  return {
+    engine: 'SQLite (WAL)',
+    dbSizeBytes,
+    latestRev,
+    activeRecordsTotal,
+    tombstonesTotal,
+    batchesTotal: Number(batchRow?.cnt ?? 0),
+    usersTotal: Number(usersRow?.total_cnt ?? 0),
+    activeUsersTotal: Number(usersRow?.active_cnt ?? 0),
+    storeCounts,
+    serverTime: new Date().toISOString(),
+  };
+}
+
+export function createSqliteBackupBuffer(): Buffer {
+  const db = getSqliteDb();
+  const tmpRoot = path.resolve(os.tmpdir());
+  const fileName = `smp_backup_${Date.now()}_${crypto.randomBytes(6).toString('hex')}.sqlite`;
+  const tmpPath = path.resolve(tmpRoot, fileName);
+
+  if (!tmpPath.startsWith(tmpRoot + path.sep)) {
+    throw new Error('Invalid temporary backup path');
+  }
+
+  try {
+    try {
+      db.prepare('VACUUM INTO ?').run(tmpPath);
+      if (fs.existsSync(tmpPath)) {
+        return fs.readFileSync(tmpPath);
+      }
+    } catch {
+      // Fallback: checkpoint WAL and read primary sqlite database file directly
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      const dbPath = resolveDatabasePath();
+      return fs.readFileSync(dbPath);
+    }
+    const dbPath = resolveDatabasePath();
+    return fs.readFileSync(dbPath);
+  } finally {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup error
+    }
+  }
 }

@@ -7015,6 +7015,273 @@ body {
   html.smp-native-android .print-preview-footer {
     padding-bottom: calc(10px + var(--smp-safe-bottom, 0px)) !important;
   }
+
+  /* Toast always sits above First-Run Setup (350000) and elevated QR/Connect Modals (400000) */
+  #toastContainer {
+    z-index: 460000 !important;
+  }
+
+  /* First-Run Onboarding Mode Switcher & Server Connect Panel */
+  .setup-mode-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px;
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  .setup-mode-tab {
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .setup-mode-tab:hover {
+    color: var(--text-main);
+  }
+  .setup-mode-tab.active {
+    background: var(--bg-surface);
+    color: var(--primary);
+    border-color: var(--border-color);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  .setup-connect-box {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 12px;
+  }
+  .setup-connect-url-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .setup-connect-url-row .form-control {
+    flex: 1;
+    min-width: 220px;
+  }
+  .setup-inline-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border-color));
+    background: color-mix(in srgb, var(--primary) 8%, var(--bg-surface));
+    color: var(--text-main);
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin-top: 14px;
+  }
+  .setup-connect-tips {
+    margin: 16px 0 0;
+    padding: 14px 16px 14px 32px;
+    border-radius: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .setup-connect-tips li + li {
+    margin-top: 6px;
+  }
+
+  /* Settings Self-Hosted Server & Live SQLite Telemetry Dashboard */
+  .smp-srv-dash {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .smp-srv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 14px;
+  }
+  .smp-srv-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+  }
+  .smp-srv-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--text-muted);
+  }
+  .smp-srv-dot.live {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+  }
+  .smp-srv-dot.online {
+    background: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+  .smp-srv-dot.offline {
+    background: #f59e0b;
+  }
+  .smp-srv-url-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .smp-srv-url-row .form-control {
+    flex: 1;
+    min-width: 220px;
+    height: 40px;
+    font-variant-numeric: tabular-nums;
+  }
+  .smp-srv-url-row .btn {
+    min-height: 40px;
+    white-space: nowrap;
+  }
+  .smp-srv-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .smp-srv-kpi {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px 13px;
+    min-width: 0;
+  }
+  .smp-srv-kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .smp-srv-kpi-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+  .smp-srv-kpi-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .smp-srv-mod-section {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .smp-srv-mod-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-main);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .smp-srv-mod-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .smp-srv-mod-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .smp-srv-mod-item-val {
+    font-weight: 800;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .smp-srv-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+  }
+  .smp-srv-actions .btn {
+    min-height: 40px;
+    font-weight: 700;
+  }
+  .smp-srv-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    user-select: none;
+  }
+  @media (max-width: 900px) {
+    .smp-srv-kpi-grid,
+    .smp-srv-mod-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .setup-mode-switch {
+      grid-template-columns: 1fr;
+    }
+    .smp-srv-kpi-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .smp-srv-mod-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>
 </head>
 <body>
@@ -24919,6 +25186,14 @@ async function renderReports(container) {
           window.App.updateFontPreviewUI();
         }
       }
+      if (tabId === 'database') {
+        if (typeof window.App.refreshStorageHealthUI === 'function') {
+          void window.App.refreshStorageHealthUI();
+        }
+        if (typeof window.App.refreshServerDashboardUI === 'function') {
+          void window.App.refreshServerDashboardUI();
+        }
+      }
     };
 
     const fontCatalog = (typeof window.App.getFontCatalog === 'function')
@@ -25377,24 +25652,113 @@ async function renderReports(container) {
               </div>
             </div>
 
-            <!-- Optional Self-Hosted Server URL (for Android APK / Multi-Device LAN SQLite Sync) -->
-            <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:14px; padding:18px; margin-bottom:18px;">
-              <h3 style="font-size:15px; font-weight:800; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-top:0; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--primary);">
-                <span>🖥️</span> <span>${_txt("Self-Hosted Server URL (Optional APK / LAN SQLite Sync)", "সেলফ-হোস্টেড সার্ভার URL (ঐচ্ছিক APK / LAN SQLite সিঙ্ক)")}</span>
-              </h3>
-              <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px 0; line-height:1.5;">
-                ${_txt("Leave blank to run 100% standalone offline using device IndexedDB. On Android APK or external browsers, enter your self-hosted shop server address (e.g. http://192.168.1.50:3000 or https://shop.example.com) to sync with your SQLite database.", "খালি রাখলে অ্যাপটি সম্পূর্ণ অফলাইনে আপনার ডিভাইসের IndexedDB ডাটাবেজে চলবে। Android APK বা অন্য ডিভাইস থেকে আপনার নিজস্ব সার্ভারের SQLite ডাটাবেজের সাথে সিঙ্ক করতে এখানে সার্ভারের ঠিকানা দিন (যেমন: http://192.168.1.50:3000 অথবা https://shop.example.com)।")}
-              </p>
-              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                <input type="url" id="settingServerUrl" class="form-control" style="flex:1; min-width:240px;" value="${escapeHtml(window.SelfHostedSync?.getServerUrl?.() || '')}" placeholder="http://192.168.1.50:3000" />
-                <button type="button" class="btn btn-sm btn-primary" style="font-weight:700; height:40px; padding:0 16px;" onclick="App.saveServerSyncUrl()">
-                  🔗 ${_txt("Test & Connect", "টেস্ট ও সংযুক্ত করুন")}
-                </button>
-                <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; height:40px; padding:0 14px;" onclick="App.clearServerSyncUrl()">
-                  📴 ${_txt("Use Offline Only", "অফলাইন মোড ব্যবহার করুন")}
-                </button>
-              </div>
-            </div>
+            <!-- Self-Hosted Server & Live SQLite Database Dashboard -->
+            ${(() => {
+              const curRole = String(window.App?.currentUser?.role || '').toLowerCase();
+              const isOwnerOrAdmin = curRole === 'owner' || curRole === 'admin';
+              const toastOn = (() => {
+                try { return localStorage.getItem('smp_sync_toast_enabled') === 'true'; } catch { return false; }
+              })();
+              const storedSrvUrl = window.SelfHostedSync?.getServerUrl?.() || '';
+              return `
+                <div class="smp-srv-dash" id="serverDbDashboardCard">
+                  <div class="smp-srv-header">
+                    <div>
+                      <h3 style="font-size:15.5px; font-weight:800; margin:0; display:flex; align-items:center; gap:8px; color:var(--text-main);">
+                        <span>🖥️</span> <span>${_txt("Self-Hosted Server & Live SQLite Database", "সেলফ-হোস্টেড সার্ভার ও লাইভ SQLite ডাটাবেস")}</span>
+                      </h3>
+                      <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.45;">
+                        ${_txt("Connect Android APK or LAN/Cloud browsers to share a real-time SQLite database across devices.", "Android APK বা অন্যান্য ব্রাউজারের সাথে একই রিয়েল-টাইম SQLite ডাটাবেস সংযুক্ত ও নিয়ন্ত্রণ করুন।")}
+                      </div>
+                    </div>
+                    <div class="smp-srv-status" id="srvDashStatusIndicator">
+                      <span class="smp-srv-dot offline" id="srvDashStatusDot"></span>
+                      <span id="srvDashStatusText">${_txt("Checking connection...", "সংযোগ পরীক্ষা হচ্ছে...")}</span>
+                    </div>
+                  </div>
+
+                  <div class="smp-srv-url-row">
+                    <input
+                      type="url"
+                      id="settingServerUrl"
+                      class="form-control"
+                      value="${escapeHtml(storedSrvUrl)}"
+                      placeholder="http://192.168.1.50:3000"
+                    />
+                    <button type="button" class="btn btn-sm btn-primary" style="font-weight:700; padding:0 14px;" onclick="App.saveServerSyncUrl()">
+                      🔗 ${_txt("Test & Connect", "টেস্ট ও সংযুক্ত করুন")}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; padding:0 12px;" onclick="App.openServerQrScannerModal('settings')">
+                      📷 ${_txt("Scan QR", "QR স্ক্যান")}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; padding:0 12px;" onclick="App.openServerPairingQrModal()">
+                      📱 ${_txt("Pairing QR", "পেয়ারিং QR")}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; padding:0 12px;" onclick="App.clearServerSyncUrl()">
+                      📴 ${_txt("Offline Only", "অফলাইন মোড")}
+                    </button>
+                  </div>
+
+                  <!-- 4-Column Telemetry Strip -->
+                  <div class="smp-srv-kpi-grid" id="srvDashTelemetryStrip">
+                    <div class="smp-srv-kpi">
+                      <div class="smp-srv-kpi-label">${_txt("Database Size", "ডাটাবেস সাইজ")}</div>
+                      <div class="smp-srv-kpi-val" id="srvStatDbSize">—</div>
+                      <div class="smp-srv-kpi-sub" id="srvStatEngine">—</div>
+                    </div>
+                    <div class="smp-srv-kpi">
+                      <div class="smp-srv-kpi-label">${_txt("Sync Revision", "সিঙ্ক রিভিশন")}</div>
+                      <div class="smp-srv-kpi-val" id="srvStatRev">—</div>
+                      <div class="smp-srv-kpi-sub" id="srvStatOutbox">—</div>
+                    </div>
+                    <div class="smp-srv-kpi">
+                      <div class="smp-srv-kpi-label">${_txt("Total Records", "মোট রেকর্ড")}</div>
+                      <div class="smp-srv-kpi-val" id="srvStatRecords">—</div>
+                      <div class="smp-srv-kpi-sub" id="srvStatTombstones">—</div>
+                    </div>
+                    <div class="smp-srv-kpi">
+                      <div class="smp-srv-kpi-label">${_txt("Connected Devices", "সক্রিয় ডিভাইস ও স্টাফ")}</div>
+                      <div class="smp-srv-kpi-val" id="srvStatClients">—</div>
+                      <div class="smp-srv-kpi-sub" id="srvStatUsers">—</div>
+                    </div>
+                  </div>
+
+                  <!-- Module Record Breakdown -->
+                  <div class="smp-srv-mod-section">
+                    <div class="smp-srv-mod-title">
+                      <span>📊 ${_txt("Live Module Record Breakdown", "মডিউল অনুযায়ী রেকর্ডের পরিসংখ্যান")}</span>
+                      <span id="srvDashMetaTime" style="font-size:11px; font-weight:600; color:var(--text-muted); font-variant-numeric:tabular-nums;"></span>
+                    </div>
+                    <div class="smp-srv-mod-grid" id="srvDashModulesGrid">
+                      <div style="font-size:12px; color:var(--text-muted); grid-column:1 / -1;">${_txt("Loading database summary...", "ডাটাবেস তথ্য লোড হচ্ছে...")}</div>
+                    </div>
+                  </div>
+
+                  <!-- Practical Actions -->
+                  <div class="smp-srv-actions">
+                    <button type="button" class="btn btn-sm btn-primary" onclick="App.runManualSyncNow()">
+                      🔄 ${_txt("Sync Now", "এখনই সিঙ্ক করুন")}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="App.runFullResyncFromServer()">
+                      ⚡ ${_txt("Full Resync from Server", "সার্ভার থেকে পূর্ণ সিঙ্ক")}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="App.refreshServerDashboardUI()">
+                      📊 ${_txt("Refresh Stats", "স্ট্যাটাস রিফ্রেশ")}
+                    </button>
+                    ${isOwnerOrAdmin ? `
+                      <button type="button" class="btn btn-sm btn-outline" onclick="App.downloadServerSqliteBackup()">
+                        💾 ${_txt("Download Server SQLite Backup", "সার্ভার SQLite ব্যাকআপ")}
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  <label class="smp-srv-toggle-row">
+                    <input type="checkbox" id="settingSyncToastToggle" ${toastOn ? 'checked' : ''} onchange="App.toggleSyncToastPreference(this.checked)" />
+                    <span>🔔 ${_txt("Show notification toast when live updates arrive from other devices", "অন্য ডিভাইস থেকে লাইভ আপডেট এলে টোস্ট নোটিফিকেশন দেখাও")}</span>
+                  </label>
+                </div>
+              `;
+            })()}
           </div>
 
           <!-- PANEL 6: THEME, FONT & DISPLAY -->
@@ -31410,8 +31774,9 @@ async function renderReports(container) {
     // Ensure default users exist in IndexedDB & auto-sync new permission keys
     async ensureDefaultUsers(options = {}) {
       try {
+        let remoteUsersDirectory = [];
         if (window.SelfHostedSync && typeof window.SelfHostedSync.fetchLockScreenDirectory === "function") {
-          await window.SelfHostedSync.fetchLockScreenDirectory();
+          remoteUsersDirectory = await window.SelfHostedSync.fetchLockScreenDirectory();
         }
         let users = await dbGetAll("users");
         if (!users || users.length === 0) {
@@ -31477,10 +31842,17 @@ async function renderReports(container) {
         const storedUserId = localStorage.getItem("smp_current_user_id") || localStorage.getItem("smp_active_user_id");
         const isLockedState = localStorage.getItem("smp_app_is_locked") === "true";
 
+        // When online and synced to a live server without an in-memory Bearer token (e.g. after full reload or APK restart),
+        // require unlock so a verified session token & real-time WebSocket stream are established immediately.
+        const isServerSyncedMode = window.SelfHostedSync && typeof window.SelfHostedSync.isStandaloneOffline === "function" && !window.SelfHostedSync.isStandaloneOffline();
+        const hasServerSession = window.SelfHostedSync && typeof window.SelfHostedSync.isAuthenticated === "function" && window.SelfHostedSync.isAuthenticated();
+        const serverReachableOnline = Array.isArray(remoteUsersDirectory) && remoteUsersDirectory.length > 0;
+        const needsServerReauth = Boolean(isServerSyncedMode && !hasServerSession && serverReachableOnline);
+
         let active = null;
-        if (this.currentUser && activeUsers.some(u => u.id === this.currentUser.id)) {
+        if (this.currentUser && activeUsers.some(u => u.id === this.currentUser.id) && !needsServerReauth) {
           active = activeUsers.find(u => u.id === this.currentUser.id);
-        } else if (storedUserId && !isLockedState) {
+        } else if (storedUserId && !isLockedState && !needsServerReauth) {
           active = activeUsers.find(u => u.id === storedUserId);
         }
 
@@ -34160,7 +34532,13 @@ async function renderReports(container) {
         }
         this.currentUser = u;
         u.lastLogin = new Date().toISOString();
-        await dbPut("users", u);
+        const _wasRemoteStub = Boolean(u.remoteDirectoryStub);
+        if (_wasRemoteStub && window.SelfHostedSync) window.SelfHostedSync._suppressSync = true;
+        try {
+          await dbPut("users", u);
+        } finally {
+          if (_wasRemoteStub && window.SelfHostedSync) window.SelfHostedSync._suppressSync = false;
+        }
         localStorage.setItem("smp_current_user_id", u.id);
         localStorage.setItem("smp_active_user_id", u.id);
         localStorage.removeItem("smp_app_is_locked");
@@ -34387,11 +34765,20 @@ async function renderReports(container) {
             </button>
           </form>
 
-          <div style="margin-top: 12px; text-align: center; position: relative; z-index: 2;">
+          <div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; position: relative; z-index: 2;">
             <button type="button" class="btn btn-xs btn-ghost" onclick="App.openSelfService2FAResetModal()" style="color: var(--text-muted); font-weight: 600; font-size: 12px;">
               🔑 ${isBn ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot Password?'}
             </button>
+            <span style="color: var(--border-color); font-size: 12px;">•</span>
+            <button type="button" class="btn btn-xs btn-ghost" onclick="App.openLockServerConnectModal()" style="color: var(--primary); font-weight: 700; font-size: 12px;">
+              🌐 ${isBn ? 'সার্ভার সংযোগ / পরিবর্তন' : 'Server Connection'}
+            </button>
           </div>
+          ${(() => {
+            const activeSrvUrl = window.SelfHostedSync?.getServerUrl?.() || "";
+            if (!activeSrvUrl) return "";
+            return `<div style="margin-top: 6px; text-align: center; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 2;">${escapeHtml(activeSrvUrl)}</div>`;
+          })()}
         </div>
       `;
 
@@ -34526,7 +34913,13 @@ async function renderReports(container) {
         }
         this.currentUser = u;
         u.lastLogin = new Date().toISOString();
-        await dbPut("users", u);
+        const _wasRemoteStub = Boolean(u.remoteDirectoryStub);
+        if (_wasRemoteStub && window.SelfHostedSync) window.SelfHostedSync._suppressSync = true;
+        try {
+          await dbPut("users", u);
+        } finally {
+          if (_wasRemoteStub && window.SelfHostedSync) window.SelfHostedSync._suppressSync = false;
+        }
         localStorage.setItem("smp_current_user_id", u.id);
         localStorage.setItem("smp_active_user_id", u.id);
         localStorage.removeItem("smp_app_is_locked");
@@ -35060,15 +35453,20 @@ async function renderReports(container) {
         const isOnline = navigator.onLine;
         const isStandalone = window.SelfHostedSync && typeof window.SelfHostedSync.isStandaloneOffline === "function" && window.SelfHostedSync.isStandaloneOffline();
         const hasServerUrl = window.SelfHostedSync && typeof window.SelfHostedSync.getServerUrl === "function" && Boolean(window.SelfHostedSync.getServerUrl());
-        
+        const isRealtime = window.SelfHostedSync && typeof window.SelfHostedSync.isRealtimeConnected === "function" && window.SelfHostedSync.isRealtimeConnected();
+        const isAuthed = window.SelfHostedSync && typeof window.SelfHostedSync.isAuthenticated === "function" && window.SelfHostedSync.isAuthenticated();
+
         let connected = isOnline;
-        if (hasServerUrl && window.SelfHostedSync && typeof window.SelfHostedSync.isAuthenticated === "function") {
-          connected = isOnline && window.SelfHostedSync.isAuthenticated();
+        if (!isStandalone && (hasServerUrl || window.SelfHostedSync)) {
+          connected = isOnline && (isRealtime || isAuthed);
         } else if (isStandalone) {
           connected = false;
         }
 
-        statusEl.innerHTML = `<span class="status-dot ${connected ? 'online' : 'offline'}"></span> ${connected ? (isBn ? 'অনলাইন সিঙ্ক' : 'Online Sync') : (isBn ? 'অফলাইন মোড' : 'Offline Mode')}`;
+        const label = isRealtime
+          ? (isBn ? 'লাইভ সিঙ্ক' : 'Live Sync')
+          : (connected ? (isBn ? 'অনলাইন সিঙ্ক' : 'Online Sync') : (isBn ? 'অফলাইন মোড' : 'Offline Mode'));
+        statusEl.innerHTML = `<span class="status-dot ${connected ? 'online' : 'offline'}"></span> ${label}`;
       }
 
       // Explicitly update all popover text items
@@ -35827,6 +36225,11 @@ async function renderReports(container) {
 
       this._setupDraft = {
         step: 1,
+        onboardingMode: "new",
+        connectUrl: window.SelfHostedSync?.getServerUrl?.() || "",
+        connectBusy: false,
+        connectError: "",
+        connectNotice: "",
         lang: this.currentLang || curLang || "en",
         theme: curTheme,
         accentTheme: curAccent,
@@ -35859,6 +36262,119 @@ async function renderReports(container) {
       overlay.style.display = "flex";
       document.body.style.overflow = "hidden";
       this.renderFirstRunSetup();
+    },
+
+    setSetupOnboardingMode(mode) {
+      if (!this._setupDraft) return;
+      const target = mode === "connect" ? "connect" : "new";
+      this._setupDraft.onboardingMode = target;
+      this._setupDraft.errorMsg = "";
+      this._setupDraft.connectError = "";
+      if (target === "connect" && !this._setupDraft.connectUrl && window.SelfHostedSync?.getServerUrl) {
+        this._setupDraft.connectUrl = window.SelfHostedSync.getServerUrl() || "";
+      }
+      this.renderFirstRunSetup();
+      if (target === "connect") {
+        setTimeout(() => {
+          document.getElementById("setupConnectServerUrl")?.focus();
+        }, 60);
+      }
+    },
+
+    async connectExistingServerFromOnboarding(overrideUrl = null) {
+      if (!this._setupDraft || this._setupDraft.connectBusy) return;
+      const d = this._setupDraft;
+      const isBn = d.lang === "bn";
+      const inputEl = document.getElementById("setupConnectServerUrl");
+      const rawUrl = String(overrideUrl !== null ? overrideUrl : (inputEl ? inputEl.value : d.connectUrl) || "").trim();
+      d.connectUrl = rawUrl;
+      d.connectError = "";
+      d.connectNotice = "";
+
+      if (!rawUrl) {
+        d.connectError = isBn
+          ? "সার্ভারের ঠিকানা দিন অথবা QR কোড স্ক্যান করুন (যেমন: http://192.168.1.50:3000)।"
+          : "Enter a server URL or scan a QR code (e.g. http://192.168.1.50:3000).";
+        this.renderFirstRunSetup();
+        return;
+      }
+
+      if (!window.SelfHostedSync) {
+        d.connectError = isBn ? "সার্ভার সিঙ্ক ক্লায়েন্ট প্রস্তুত নয়।" : "Server sync client unavailable.";
+        this.renderFirstRunSetup();
+        return;
+      }
+
+      d.connectBusy = true;
+      this.renderFirstRunSetup();
+
+      try {
+        const check = await window.SelfHostedSync.testServerConnection(rawUrl);
+        if (!check || !check.ok) {
+          d.connectBusy = false;
+          d.connectError = (isBn ? "সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে: " : "Could not connect to server: ") + (check?.error || (isBn ? "ঠিকানা যাচাই করুন" : "Verify address"));
+          this.renderFirstRunSetup();
+          return;
+        }
+
+        const saved = window.SelfHostedSync.setServerUrl(rawUrl);
+        if (!saved || !saved.ok) {
+          d.connectBusy = false;
+          d.connectError = saved?.error || (isBn ? "অবৈধ সার্ভার URL।" : "Invalid server URL.");
+          this.renderFirstRunSetup();
+          return;
+        }
+        d.connectUrl = saved.normalized;
+
+        if (check.initialized) {
+          await window.SelfHostedSync.fetchLockScreenDirectory();
+
+          this.settings = Object.assign(this.settings || {}, {
+            setupCompleted: true,
+            setupCompletedAt: new Date().toISOString()
+          });
+
+          window.SelfHostedSync._suppressSync = true;
+          try {
+            await dbPut("settings", { id: "app_settings", ...this.settings });
+          } finally {
+            window.SelfHostedSync._suppressSync = false;
+          }
+
+          try {
+            localStorage.setItem("smp_setup_completed", "true");
+            localStorage.removeItem("smp_force_setup");
+            localStorage.setItem("smp_app_is_locked", "true");
+          } catch (e) {}
+
+          d.connectBusy = false;
+          this.closeFirstRunSetup();
+          if (typeof this.lockAppNow === "function") {
+            await this.lockAppNow();
+          }
+          (this.showToast || window.showToast || showToast)(
+            isBn
+              ? "সার্ভার সংযুক্ত হয়েছে! এখন আপনার ইউজার বেছে নিয়ে লগইন করুন ✅"
+              : "Server connected! Select your user account and log in ✅",
+            "success",
+            4500
+          );
+          return;
+        }
+
+        // Server reachable, but has no store yet -> guide user to create the first owner account
+        d.connectBusy = false;
+        d.onboardingMode = "new";
+        d.step = 1;
+        d.connectNotice = isBn
+          ? `সার্ভার (${saved.normalized}) সংযুক্ত হয়েছে, তবে এতে এখনও কোনো দোকান তৈরি নেই। নিচের ফর্মে মালিকের অ্যাকাউন্ট তৈরি করে সেটআপ সম্পন্ন করুন।`
+          : `Connected to server (${saved.normalized}), which has no store initialized yet. Create the owner account below to initialize it.`;
+        this.renderFirstRunSetup();
+      } catch (err) {
+        d.connectBusy = false;
+        d.connectError = (isBn ? "সংযোগ ত্রুটি: " : "Connection error: ") + (err && err.message ? err.message : String(err));
+        this.renderFirstRunSetup();
+      }
     },
 
     closeFirstRunSetup() {
@@ -36571,14 +37087,66 @@ async function renderReports(container) {
       const checkBadge = (active) => `<span class="setup-choice-check" aria-hidden="true">${active ? icon("check", 11) : ""}</span>`;
 
       let stepBodyHtml = "";
+      const isConnectMode = d.onboardingMode === "connect";
 
-      if (d.step === 1) {
+      const modeSwitcherHtml = (d.step === 1 || isConnectMode) ? `
+        <div class="setup-mode-switch" role="tablist" aria-label="${isBn ? "সেটআপ মোড" : "Setup Mode"}">
+          <button type="button" role="tab" aria-selected="${!isConnectMode ? "true" : "false"}" class="setup-mode-tab ${!isConnectMode ? "active" : ""}" onclick="App.setSetupOnboardingMode('new')">
+            ${icon("store", 15)} <span>${isBn ? "নতুন দোকান তৈরি (New Setup)" : "Create New Store"}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="${isConnectMode ? "true" : "false"}" class="setup-mode-tab ${isConnectMode ? "active" : ""}" onclick="App.setSetupOnboardingMode('connect')">
+            ${icon("globe", 15)} <span>${isBn ? "চলমান সার্ভারে কানেক্ট" : "Connect to Existing Server"}</span>
+          </button>
+        </div>
+      ` : "";
+
+      if (isConnectMode) {
+        stepBodyHtml = `
+          ${modeSwitcherHtml}
+          <div class="setup-step-kicker">${isBn ? "ডিরেক্ট সার্ভার সংযোগ" : "DIRECT SERVER LINK"}</div>
+          <h2 class="setup-heading">${isBn ? "চলমান সার্ভারের সাথে সংযুক্ত হোন" : "Connect to Your Existing Store Server"}</h2>
+          <p class="setup-subheading">${isBn ? "আপনার পিসি বা ক্লাউডে আগে থেকেই দোকান সেটআপ করা থাকলে নতুন অ্যাকাউন্ট না বানিয়ে সরাসরি সার্ভারের সাথে যুক্ত হয়ে লগইন স্ক্রিনে যান।" : "If your store is already running on a PC or server, connect directly and jump straight to the login screen without creating dummy setup data."}</p>
+
+          <div class="setup-connect-box">
+            <div class="setup-field" style="margin-bottom:0;">
+              <label for="setupConnectServerUrl">${isBn ? "সার্ভার URL / IP ঠিকানা *" : "Server URL / LAN Address *"}</label>
+              <div class="setup-connect-url-row">
+                <input
+                  type="url"
+                  id="setupConnectServerUrl"
+                  class="form-control"
+                  value="${esc(d.connectUrl || "")}"
+                  placeholder="http://192.168.1.50:3000"
+                  autocomplete="url"
+                  style="font-variant-numeric:tabular-nums;"
+                  oninput="App.updateSetupField('connectUrl', this.value)"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault(); App.connectExistingServerFromOnboarding();}"
+                />
+                <button type="button" class="btn btn-outline" onclick="App.openServerQrScannerModal('setup')" style="min-height:44px; border-radius:10px; white-space:nowrap;" ${d.connectBusy ? "disabled" : ""}>
+                  📷 ${isBn ? "QR স্ক্যান করুন" : "Scan QR"}
+                </button>
+              </div>
+            </div>
+
+            ${d.connectError ? `<div id="setupConnectErrorBox" class="setup-inline-error" style="margin-top:12px;">${icon("alertTriangle", 15)} <span>${esc(d.connectError)}</span></div>` : ""}
+            ${d.connectNotice ? `<div class="setup-inline-notice">${icon("info", 15)} <span>${esc(d.connectNotice)}</span></div>` : ""}
+          </div>
+
+          <ol class="setup-connect-tips">
+            <li>${isBn ? "আপনার মূল ব্রাউজার বা পিসিতে অ্যাপ খুলে Settings → Database & Health → Pairing QR বাটন থেকে QR কোডটি স্ক্যান করুন।" : "Open Settings → Database & Health → Pairing QR on your main browser or PC to display a scannable link."}</li>
+            <li>${isBn ? "একই Wi-Fi নেটওয়ার্কে থাকলে লোকাল IP ঠিকানা দিন (যেমন http://192.168.1.50:3000), অথবা ডিপ্লয় করা HTTPS ঠিকানা দিন।" : "On the same Wi-Fi LAN, enter the local server IP (e.g. http://192.168.1.50:3000) or your HTTPS URL."}</li>
+            <li>${isBn ? "সংযোগ সম্পন্ন হলে সার্ভারের সব স্টাফ অ্যাকাউন্ট লোড হয়ে লগইন স্ক্রিন খুলবে এবং লগইন করলেই ডাটা রিয়েল-টাইম সিঙ্ক হবে।" : "Once connected, staff accounts load onto the Login Screen and data syncs live in real time after sign-in."}</li>
+          </ol>
+        `;
+      } else if (d.step === 1) {
         const qrUser = String(d.username || "admin").trim() || "admin";
         const qrMarkup = (wantSetup2FA && d.twoFactorSecret && typeof this.renderUserQRCodeSVG === "function")
           ? this.renderUserQRCodeSVG(d.twoFactorSecret, qrUser)
           : "";
 
         stepBodyHtml = `
+          ${modeSwitcherHtml}
+          ${d.connectNotice ? `<div class="setup-inline-notice" style="margin-top:0; margin-bottom:16px;">${icon("info", 15)} <span>${esc(d.connectNotice)}</span></div>` : ""}
           <div class="setup-step-kicker">${currentStepMeta.code} · ${currentStepMeta.title}</div>
           <h2 class="setup-heading">${isBn ? "মালিকের অ্যাকাউন্ট ও সিকিউরিটি সেটআপ" : "Owner Account & Security Setup"}</h2>
           <p class="setup-subheading">${isBn ? "দোকানের ডেটা সুরক্ষিত রাখতে প্রথমে মালিক / প্রধান অ্যাডমিনের অ্যাকাউন্ট ও পাসওয়ার্ড নির্ধারণ করুন। পরবর্তীতে প্রয়োজন অনুযায়ী কর্মী যোগ করতে পারবেন।" : "Set up the primary owner account and password to secure your store data. Staff accounts can be added later on-demand."}</p>
@@ -37024,41 +37592,49 @@ async function renderReports(container) {
                 <span class="setup-brand-mark" style="width:32px; height:32px; border-radius:9px;">${icon("store", 16)}</span>
                 <div>
                   <div class="setup-brand-name" style="font-size:14px;">Shop Management Pro</div>
-                  <div class="setup-brand-sub" style="font-variant-numeric:tabular-nums;">${isBn ? `ধাপ ${d.step} / ৪ · ${currentStepMeta.title}` : `Step ${d.step} of 4 · ${currentStepMeta.title}`}</div>
+                  <div class="setup-brand-sub" style="font-variant-numeric:tabular-nums;">${isConnectMode ? (isBn ? "চলমান সার্ভারে কানেক্ট" : "Connect to Server") : (isBn ? `ধাপ ${d.step} / ৪ · ${currentStepMeta.title}` : `Step ${d.step} of 4 · ${currentStepMeta.title}`)}</div>
                 </div>
               </div>
-              ${d.step > 1 ? `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()" style="padding:6px 10px; font-size:12.5px;">${isBn ? "স্কিপ" : "Skip"}</button>` : ""}
+              ${!isConnectMode && d.step > 1 ? `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()" style="padding:6px 10px; font-size:12.5px;">${isBn ? "স্কিপ" : "Skip"}</button>` : ""}
             </div>
             <div class="setup-mobile-progress-track">
-              <div class="setup-mobile-progress-fill" style="width:${progressPct}%;"></div>
+              <div class="setup-mobile-progress-fill" style="width:${isConnectMode ? 100 : progressPct}%;"></div>
             </div>
           </div>
 
           <div class="setup-main">
             <div class="setup-top-progress" aria-hidden="true">
-              <div class="setup-top-progress-fill" style="width:${progressPct}%;"></div>
+              <div class="setup-top-progress-fill" style="width:${isConnectMode ? 100 : progressPct}%;"></div>
             </div>
             <div class="setup-topbar">
               <div class="setup-topbar-step">
-                <span>${isBn ? `ধাপ ${d.step} / ৪` : `Step ${d.step} of 4`}</span>
-                <span aria-hidden="true">·</span>
-                <strong>${currentStepMeta.title}</strong>
+                ${isConnectMode
+                  ? `<strong>${isBn ? "সরাসরি সার্ভার সংযোগ" : "Direct Server Link"}</strong>`
+                  : `<span>${isBn ? `ধাপ ${d.step} / ৪` : `Step ${d.step} of 4`}</span><span aria-hidden="true">·</span><strong>${currentStepMeta.title}</strong>`
+                }
               </div>
-              <div class="setup-topbar-pct">${isBn ? `${progressPct}% সম্পন্ন` : `${progressPct}% complete`}</div>
+              <div class="setup-topbar-pct">${isConnectMode ? (isBn ? "QR বা URL দিয়ে সংযোগ" : "Connect via URL or QR") : (isBn ? `${progressPct}% সম্পন্ন` : `${progressPct}% complete`)}</div>
             </div>
             <div class="setup-body">${stepBodyHtml}</div>
             <div class="setup-footer">
               <div class="setup-footer-left">
-                ${d.step > 1
-                  ? `<button type="button" class="btn btn-outline" onclick="App.setSetupStep(${d.step - 1})">${icon("chevronLeft", 15)} <span>${isBn ? "পূর্ববর্তী" : "Back"}</span></button>`
-                  : ""
+                ${isConnectMode
+                  ? `<button type="button" class="btn btn-outline" onclick="App.setSetupOnboardingMode('new')" ${d.connectBusy ? "disabled" : ""}>${icon("chevronLeft", 15)} <span>${isBn ? "নতুন সেটআপে ফিরুন" : "Back to New Setup"}</span></button>`
+                  : (d.step > 1
+                    ? `<button type="button" class="btn btn-outline" onclick="App.setSetupStep(${d.step - 1})">${icon("chevronLeft", 15)} <span>${isBn ? "পূর্ববর্তী" : "Back"}</span></button>`
+                    : "")
                 }
               </div>
               <div class="setup-footer-right">
-                ${d.step > 1 ? `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()">${isBn ? "এখন স্কিপ করুন" : "Skip for now"}</button>` : ""}
-                ${d.step < 4
-                  ? `<button type="button" class="btn btn-primary" onclick="App.setSetupStep(${d.step + 1})"><span>${isBn ? "পরবর্তী ধাপ" : "Continue"}</span> ${icon("chevronRight", 15)}</button>`
-                  : `<button type="button" class="btn btn-primary" onclick="App.completeFirstRunSetup()" ${d.saving ? "disabled" : ""}>${icon("checkCircle", 16)} <span>${d.saving ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Finishing...") : (isBn ? "সেটআপ সম্পন্ন করুন" : "Complete Setup")}</span></button>`
+                ${isConnectMode
+                  ? `<button type="button" class="btn btn-primary" onclick="App.connectExistingServerFromOnboarding()" ${d.connectBusy ? "disabled" : ""}>🔗 <span>${d.connectBusy ? (isBn ? "সংযোগ পরীক্ষা হচ্ছে..." : "Connecting...") : (isBn ? "যাচাই ও কানেক্ট করুন" : "Test & Connect Server")}</span></button>`
+                  : `
+                    ${d.step > 1 ? `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()">${isBn ? "এখন স্কিপ করুন" : "Skip for now"}</button>` : ""}
+                    ${d.step < 4
+                      ? `<button type="button" class="btn btn-primary" onclick="App.setSetupStep(${d.step + 1})"><span>${isBn ? "পরবর্তী ধাপ" : "Continue"}</span> ${icon("chevronRight", 15)}</button>`
+                      : `<button type="button" class="btn btn-primary" onclick="App.completeFirstRunSetup()" ${d.saving ? "disabled" : ""}>${icon("checkCircle", 16)} <span>${d.saving ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Finishing...") : (isBn ? "সেটআপ সম্পন্ন করুন" : "Complete Setup")}</span></button>`
+                    }
+                  `
                 }
               </div>
             </div>
@@ -37905,6 +38481,9 @@ async function renderReports(container) {
       if (typeof this.stopProductBarcodeScanner === "function") {
         this.stopProductBarcodeScanner();
       }
+      if (typeof this.stopServerQrScanner === "function") {
+        this.stopServerQrScanner();
+      }
       if (window.App) {
         window.App._activePrintRenderLang = null;
       }
@@ -37912,9 +38491,16 @@ async function renderReports(container) {
       if (overlay) {
         overlay.classList.remove("active");
         overlay.classList.remove("has-print-preview");
+        overlay.style.zIndex = "";
       }
       if (window.App && window.App._cleanupPrintPreviewPinch) {
         try { window.App._cleanupPrintPreviewPinch(); } catch(e) {}
+      }
+      if (this._pendingLiveRefresh && !this.isLocked && this.currentUser) {
+        this._pendingLiveRefresh = false;
+        setTimeout(() => {
+          void this.navigate(this.currentView || "dashboard", false);
+        }, 80);
       }
     },
 
@@ -47516,6 +48102,423 @@ async function renderReports(container) {
       this.openGranularResetModal("factory");
     },
 
+    parseScannedServerUrl(rawText) {
+      const cleaned = String(rawText || "").trim();
+      if (!cleaned) return null;
+      try {
+        const candidate = /^https?:\/\//i.test(cleaned) ? cleaned : (cleaned.includes(":") || cleaned.includes(".") ? `http://${cleaned}` : cleaned);
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          return null;
+        }
+        if (parsed.username || parsed.password) {
+          return null;
+        }
+        return parsed.origin;
+      } catch {
+        return null;
+      }
+    },
+
+    openLockServerConnectModal(prefillUrl = null) {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const curUrl = prefillUrl !== null ? String(prefillUrl) : (window.SelfHostedSync?.getServerUrl?.() || "");
+      const html = `
+        <div class="modal-header">
+          <h3 style="margin:0; font-size:16px; font-weight:800; display:flex; align-items:center; gap:8px;">
+            <span>🌐</span> <span>${isBn ? "সার্ভার সংযোগ ও পরিবর্তন" : "Server Connection & Switch"}</span>
+          </h3>
+          <button type="button" class="icon-btn" onclick="App.closeModal()">✕</button>
+        </div>
+        <form onsubmit="App.submitLockServerConnect(event)">
+          <div class="modal-body">
+            <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px 0; line-height:1.5;">
+              ${isBn
+                ? "আপনার সেলফ-হোস্টেড সার্ভারের ঠিকানা দিন বা Pairing QR স্ক্যান করুন। সংযোগ হলে সার্ভারের স্টাফ লিস্ট এখানে আপডেট হবে।"
+                : "Enter your self-hosted server address or scan a Pairing QR code. Once connected, staff accounts refresh for sign-in."}
+            </p>
+            <div style="margin-bottom:12px;">
+              <label for="lockConnectServerUrl" style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">${isBn ? "সার্ভার URL" : "Server URL"}</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="url" id="lockConnectServerUrl" class="form-control" style="flex:1; min-width:210px; font-variant-numeric:tabular-nums;" value="${escapeHtml(curUrl)}" placeholder="http://192.168.1.50:3000" />
+                <button type="button" class="btn btn-outline" onclick="App.openServerQrScannerModal('lock')" style="white-space:nowrap;">
+                  📷 ${isBn ? "QR স্ক্যান" : "Scan QR"}
+                </button>
+              </div>
+            </div>
+            <div id="lockServerConnectError" style="display:none; color:var(--danger); font-size:12px; font-weight:700; margin-top:6px;"></div>
+          </div>
+          <div class="modal-footer" style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="App.switchLockToOfflineOnly()">
+              📴 ${isBn ? "অফলাইন মোড" : "Offline Only"}
+            </button>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-ghost" onclick="App.closeModal()">${isBn ? "বাতিল" : "Cancel"}</button>
+              <button type="submit" id="lockServerSubmitBtn" class="btn btn-primary" style="font-weight:800;">
+                🔗 ${isBn ? "যাচাই ও সংযুক্ত" : "Test & Connect"}
+              </button>
+            </div>
+          </div>
+        </form>
+      `;
+      this.openModal(html);
+      const overlay = document.getElementById("globalModal");
+      if (overlay) overlay.style.zIndex = "400000";
+      setTimeout(() => document.getElementById("lockConnectServerUrl")?.focus(), 80);
+    },
+
+    async switchLockToOfflineOnly() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      if (window.SelfHostedSync) {
+        window.SelfHostedSync.setServerUrl("");
+      }
+      this.closeModal();
+      showToast(isBn ? "অফলাইন মোডে পরিবর্তন করা হয়েছে ✅" : "Switched to Offline Mode ✅", "info");
+      if (typeof this.lockAppNow === "function") {
+        await this.lockAppNow();
+      }
+    },
+
+    async submitLockServerConnect(e) {
+      if (e) e.preventDefault();
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const input = document.getElementById("lockConnectServerUrl");
+      const errBox = document.getElementById("lockServerConnectError");
+      const submitBtn = document.getElementById("lockServerSubmitBtn");
+      const rawUrl = input ? input.value.trim() : "";
+
+      if (!rawUrl) {
+        await this.switchLockToOfflineOnly();
+        return;
+      }
+
+      if (!window.SelfHostedSync) return;
+      if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const check = await window.SelfHostedSync.testServerConnection(rawUrl);
+        if (!check || !check.ok) {
+          if (errBox) {
+            errBox.textContent = (isBn ? "সংযোগ ব্যর্থ: " : "Connection failed: ") + (check?.error || "Unknown error");
+            errBox.style.display = "block";
+          }
+          return;
+        }
+
+        const saved = window.SelfHostedSync.setServerUrl(rawUrl);
+        if (!saved || !saved.ok) {
+          if (errBox) {
+            errBox.textContent = saved?.error || "Invalid URL";
+            errBox.style.display = "block";
+          }
+          return;
+        }
+
+        await window.SelfHostedSync.fetchLockScreenDirectory();
+        this.closeModal();
+        showToast(
+          isBn ? "সার্ভার সংযুক্ত হয়েছে! এখন লগইন করুন ✅" : "Server connected! Please sign in ✅",
+          "success"
+        );
+        if (typeof this.lockAppNow === "function") {
+          await this.lockAppNow();
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    },
+
+    openServerPairingQrModal() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const pairingUrl = window.SelfHostedSync?.getPairingUrl?.() || "";
+      if (!pairingUrl) {
+        showToast(
+          isBn ? "আগে বৈধ সার্ভার URL সংযুক্ত করুন বা ব্রাউজার দিয়ে সার্ভার খুলুন।" : "Connect a valid server URL first or open from your deployed host.",
+          "warning"
+        );
+        return;
+      }
+
+      const qrSvg = typeof this.renderInvoiceQRCodeSVG === "function" ? this.renderInvoiceQRCodeSVG(pairingUrl, 6) : "";
+      const html = `
+        <div class="modal-header">
+          <h3 style="margin:0; font-size:16px; font-weight:800; display:flex; align-items:center; gap:8px;">
+            <span>📱</span> <span>${isBn ? "সার্ভার পেয়ারিং QR কোড" : "Server Pairing QR Code"}</span>
+          </h3>
+          <button type="button" class="icon-btn" onclick="App.closeModal()">✕</button>
+        </div>
+        <div class="modal-body" style="text-align:center;">
+          <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 14px 0; line-height:1.5;">
+            ${isBn
+              ? "অন্য ফোন বা নতুন APK ইনস্টল থেকে প্রথম সেটআপ স্ক্রিনেই এই QR কোড স্ক্যান করে সরাসরি সার্ভারে যুক্ত হওয়া যাবে।"
+              : "Scan this QR code from another phone or fresh APK install to link directly to this server."}
+          </p>
+          <div style="display:inline-flex; padding:14px; background:#ffffff; border-radius:14px; border:1px solid var(--border-color); box-shadow:0 4px 14px rgba(15,23,42,0.08);">
+            ${qrSvg || `<div style="padding:20px; color:#334155;">QR unavailable</div>`}
+          </div>
+          <div style="margin-top:14px; padding:10px 12px; border-radius:10px; background:var(--bg-surface-alt); border:1px solid var(--border-color); font-family:monospace; font-size:12.5px; font-weight:700; word-break:break-all; color:var(--text-main);">
+            ${escapeHtml(pairingUrl)}
+          </div>
+          <div style="margin-top:8px; font-size:11.5px; color:var(--text-muted);">
+            🔒 ${isBn ? "নিরাপত্তা: এই QR-এ শুধু সার্ভার ঠিকানা আছে—কোনো পাসওয়ার্ড বা টোকেন নেই।" : "Security: QR contains only the server URL—no passwords or tokens."}
+          </div>
+        </div>
+        <div class="modal-footer" style="display:flex; justify-content:space-between; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="App.copyServerPairingUrl('${escapeHtml(pairingUrl)}')">
+            📋 ${isBn ? "লিংক কপি করুন" : "Copy URL"}
+          </button>
+          <button type="button" class="btn btn-primary" onclick="App.closeModal()">${isBn ? "বন্ধ করুন" : "Close"}</button>
+        </div>
+      `;
+      this.openModal(html);
+    },
+
+    async copyServerPairingUrl(url) {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = url;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        showToast(isBn ? "সার্ভার URL কপি হয়েছে ✅" : "Server URL copied ✅", "success");
+      } catch {
+        showToast(isBn ? "কপি করা যায়নি, ম্যানুয়ালি কপি করুন।" : "Could not copy URL.", "warning");
+      }
+    },
+
+    async openServerQrScannerModal(context = "settings") {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      this._serverQrContext = context;
+      this.stopServerQrScanner();
+
+      const html = `
+        <div class="modal-header">
+          <h3 style="margin:0; font-size:16px; font-weight:800; display:flex; align-items:center; gap:8px;">
+            <span>📷</span> <span>${isBn ? "সার্ভার QR কোড স্ক্যানার" : "Scan Server QR Code"}</span>
+          </h3>
+          <button type="button" class="icon-btn" onclick="App.closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="position:relative; background:#0f172a; border-radius:12px; overflow:hidden; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-color);">
+            <video id="srvQrVideo" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+            <div style="position:absolute; inset:0; pointer-events:none; display:flex; align-items:center; justify-content:center;">
+              <div style="width:180px; height:180px; border:2px solid rgba(59,130,246,0.9); border-radius:16px; box-shadow:0 0 0 9999px rgba(15,23,42,0.45);"></div>
+            </div>
+          </div>
+          <div id="srvQrStatus" style="margin-top:10px; font-size:12.5px; font-weight:700; color:var(--text-muted); text-align:center;">
+            ${isBn ? "ক্যামেরা চালু হচ্ছে..." : "Starting camera..."}
+          </div>
+          <div style="margin-top:12px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-outline" style="cursor:pointer; margin:0;">
+              🖼️ ${isBn ? "গ্যালারি ছবি থেকে QR নিন" : "Scan QR from Image"}
+              <input type="file" accept="image/*" style="display:none;" onchange="App.handleServerQrImageFile(this)" />
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="App.closeModal()">${isBn ? "বন্ধ করুন" : "Cancel"}</button>
+        </div>
+      `;
+      this.openModal(html);
+      const overlay = document.getElementById("globalModal");
+      if (overlay && (context === "setup" || context === "lock")) {
+        overlay.style.zIndex = "400000";
+      }
+
+      const videoEl = document.getElementById("srvQrVideo");
+      const statusEl = document.getElementById("srvQrStatus");
+      if (!videoEl) return;
+
+      let stream = null;
+      const constraintsList = [
+        { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: "environment" }, audio: false },
+        { video: true, audio: false }
+      ];
+      for (const c of constraintsList) {
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            stream = await navigator.mediaDevices.getUserMedia(c);
+            if (stream) break;
+          }
+        } catch {}
+      }
+
+      if (!stream) {
+        if (statusEl) {
+          statusEl.textContent = isBn
+            ? "ক্যামেরা চালু করা যায়নি। নিচের বাটন থেকে QR কোডের ছবি বেছে নিন।"
+            : "Camera unavailable. Choose a QR code image below.";
+        }
+        return;
+      }
+
+      this._srvQrStream = stream;
+      videoEl.srcObject = stream;
+      try {
+        await videoEl.play();
+      } catch {}
+      if (statusEl) {
+        statusEl.textContent = isBn ? "🎯 সার্ভারের Pairing QR কোডের দিকে ক্যামেরা ধরুন..." : "🎯 Point camera at the Server Pairing QR Code...";
+      }
+
+      let nativeDetector = null;
+      if ("BarcodeDetector" in window) {
+        try {
+          nativeDetector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        } catch {}
+      }
+
+      const offCanvas = document.createElement("canvas");
+      const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
+      let busy = false;
+
+      this._srvQrInterval = setInterval(async () => {
+        if (busy || !this._srvQrStream || videoEl.readyState < 2) return;
+        busy = true;
+        try {
+          if (nativeDetector) {
+            const codes = await nativeDetector.detect(videoEl);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              await this.onServerQrDetected(codes[0].rawValue);
+              return;
+            }
+          }
+          if (window.Html5Qrcode && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+            offCanvas.width = 640;
+            offCanvas.height = Math.round((videoEl.videoHeight / videoEl.videoWidth) * 640);
+            offCtx.drawImage(videoEl, 0, 0, offCanvas.width, offCanvas.height);
+            const blob = await new Promise(r => offCanvas.toBlob(r, "image/jpeg", 0.9));
+            if (blob) {
+              let tempBox = document.getElementById("html5QrCodeReaderBox");
+              if (!tempBox) {
+                tempBox = document.createElement("div");
+                tempBox.id = "html5QrCodeReaderBox";
+                tempBox.style.display = "none";
+                document.body.appendChild(tempBox);
+              }
+              if (!this._srvQrDecoder) {
+                this._srvQrDecoder = new window.Html5Qrcode("html5QrCodeReaderBox");
+              }
+              const text = await this._srvQrDecoder.scanFile(new File([blob], "srvqr.jpg", { type: "image/jpeg" }), false);
+              if (text) {
+                await this.onServerQrDetected(text);
+                return;
+              }
+            }
+          }
+        } catch {} finally {
+          busy = false;
+        }
+      }, 220);
+    },
+
+    async handleServerQrImageFile(input) {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const file = input?.files?.[0];
+      if (!file) return;
+      input.value = "";
+      try {
+        if ("BarcodeDetector" in window) {
+          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          const bmp = await createImageBitmap(file);
+          const codes = await detector.detect(bmp);
+          bmp.close?.();
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            await this.onServerQrDetected(codes[0].rawValue);
+            return;
+          }
+        }
+        if (window.Html5Qrcode) {
+          let tempBox = document.getElementById("html5QrCodeReaderBox");
+          if (!tempBox) {
+            tempBox = document.createElement("div");
+            tempBox.id = "html5QrCodeReaderBox";
+            tempBox.style.display = "none";
+            document.body.appendChild(tempBox);
+          }
+          if (!this._srvQrDecoder) {
+            this._srvQrDecoder = new window.Html5Qrcode("html5QrCodeReaderBox");
+          }
+          const text = await this._srvQrDecoder.scanFile(file, false);
+          if (text) {
+            await this.onServerQrDetected(text);
+            return;
+          }
+        }
+        showToast(isBn ? "ছবিতে কোনো বৈধ সার্ভার QR কোড পাওয়া যায়নি।" : "No valid Server QR code found in image.", "warning");
+      } catch {
+        showToast(isBn ? "ছবি থেকে QR কোড পড়া যায়নি।" : "Could not read QR code from image.", "warning");
+      }
+    },
+
+    stopServerQrScanner() {
+      if (this._srvQrInterval) {
+        clearInterval(this._srvQrInterval);
+        this._srvQrInterval = null;
+      }
+      if (this._srvQrStream) {
+        try {
+          this._srvQrStream.getTracks().forEach(t => t.stop());
+        } catch {}
+        this._srvQrStream = null;
+      }
+      const videoEl = document.getElementById("srvQrVideo");
+      if (videoEl) {
+        videoEl.srcObject = null;
+      }
+    },
+
+    async onServerQrDetected(rawText) {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const validUrl = this.parseScannedServerUrl(rawText);
+      if (!validUrl) {
+        const statusEl = document.getElementById("srvQrStatus");
+        if (statusEl) {
+          statusEl.textContent = isBn
+            ? "এটি বৈধ http/https সার্ভার URL নয়। Pairing QR স্ক্যান করুন।"
+            : "Not a valid http/https server URL. Scan the Server Pairing QR.";
+        }
+        return;
+      }
+
+      if (typeof this.playScannerBeep === "function") this.playScannerBeep();
+      if (typeof this.triggerScanVibrate === "function") this.triggerScanVibrate();
+
+      const ctx = this._serverQrContext || "settings";
+      this.closeModal();
+
+      if (ctx === "setup") {
+        if (this._setupDraft) {
+          this._setupDraft.onboardingMode = "connect";
+          this._setupDraft.connectUrl = validUrl;
+          this._setupDraft.connectError = "";
+          this.renderFirstRunSetup();
+          await this.connectExistingServerFromOnboarding(validUrl);
+        }
+        return;
+      }
+
+      if (ctx === "lock") {
+        this.openLockServerConnectModal(validUrl);
+        await this.submitLockServerConnect();
+        return;
+      }
+
+      const settingInput = document.getElementById("settingServerUrl");
+      if (settingInput) settingInput.value = validUrl;
+      await this.saveServerSyncUrl();
+    },
+
     async saveServerSyncUrl() {
       const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       const input = document.getElementById("settingServerUrl");
@@ -47545,10 +48548,16 @@ async function renderReports(container) {
       if (input) input.value = saved.normalized;
       await window.SelfHostedSync.fetchLockScreenDirectory();
       showToast(
-        isBn ? "সেলফ-হোস্টেড সার্ভার সংযুক্ত হয়েছে! সিঙ্ক শুরু করতে পুনরায় লগইন/আনলক করুন ✅" : "Self-hosted server connected! Please unlock/login to start syncing ✅",
+        isBn ? "সেলফ-হোস্টেড সার্ভার সংযুক্ত হয়েছে! সিঙ্ক শুরু করতে আনলক/লগইন করুন ✅" : "Self-hosted server connected! Unlock/login to start live syncing ✅",
         "success",
         4500
       );
+      if (typeof this.refreshServerDashboardUI === "function") {
+        void this.refreshServerDashboardUI();
+      }
+      if (typeof this.lockAppNow === "function" && !window.SelfHostedSync.isAuthenticated()) {
+        await this.lockAppNow();
+      }
     },
 
     clearServerSyncUrl() {
@@ -47558,10 +48567,352 @@ async function renderReports(container) {
       if (window.SelfHostedSync) {
         window.SelfHostedSync.setServerUrl("");
       }
+      this.updateHeaderUI();
+      if (typeof this.refreshServerDashboardUI === "function") {
+        void this.refreshServerDashboardUI();
+      }
       showToast(
         isBn ? "এখন অ্যাপটি সম্পূর্ণ অফলাইন মোডে (ডিভাইস IndexedDB) চলবে ✅" : "Switched to 100% Standalone Offline Mode (Device IndexedDB) ✅",
         "info"
       );
+    },
+
+    formatBytesCompact(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    },
+
+    formatUptimeCompact(seconds) {
+      const s = Math.max(0, Math.floor(Number(seconds) || 0));
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (d > 0) return `${d}d ${h}h`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    },
+
+    toggleSyncToastPreference(enabled) {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      try {
+        localStorage.setItem("smp_sync_toast_enabled", enabled ? "true" : "false");
+      } catch {}
+      showToast(
+        enabled
+          ? (isBn ? "লাইভ আপডেট টোস্ট নোটিফিকেশন চালু হয়েছে 🔔" : "Live remote update toasts enabled 🔔")
+          : (isBn ? "লাইভ আপডেট টোস্ট নোটিফিকেশন বন্ধ করা হয়েছে" : "Live remote update toasts disabled"),
+        "info",
+        2500
+      );
+    },
+
+    async refreshServerDashboardUI() {
+      const card = document.getElementById("serverDbDashboardCard");
+      if (!card) return;
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const statusDot = document.getElementById("srvDashStatusDot");
+      const statusText = document.getElementById("srvDashStatusText");
+      const dbSizeEl = document.getElementById("srvStatDbSize");
+      const engineEl = document.getElementById("srvStatEngine");
+      const revEl = document.getElementById("srvStatRev");
+      const outboxEl = document.getElementById("srvStatOutbox");
+      const recEl = document.getElementById("srvStatRecords");
+      const tombEl = document.getElementById("srvStatTombstones");
+      const cliEl = document.getElementById("srvStatClients");
+      const usrEl = document.getElementById("srvStatUsers");
+      const metaEl = document.getElementById("srvDashMetaTime");
+      const modGrid = document.getElementById("srvDashModulesGrid");
+
+      const syncInfo = window.SelfHostedSync?.getSyncStatusInfo?.() || {
+        standaloneOffline: true,
+        authenticated: false,
+        realtimeConnected: false,
+        lastSyncedRev: 0,
+        pendingOutboxCount: 0,
+        serverUrl: "",
+        pairingUrl: ""
+      };
+
+      // Update live connection indicator
+      if (statusDot && statusText) {
+        statusDot.classList.remove("live", "online", "offline");
+        if (syncInfo.realtimeConnected) {
+          statusDot.classList.add("live");
+          statusText.textContent = isBn ? "লাইভ WebSocket যুক্ত" : "Live WebSocket Connected";
+        } else if (!syncInfo.standaloneOffline && syncInfo.authenticated) {
+          statusDot.classList.add("online");
+          statusText.textContent = isBn ? "অনলাইন HTTP সিঙ্ক" : "Online HTTP Sync";
+        } else if (!syncInfo.standaloneOffline) {
+          statusDot.classList.add("offline");
+          statusText.textContent = isBn ? "সার্ভার সেট (সাইন-ইন প্রয়োজন)" : "Server Set (Sign-In Required)";
+        } else {
+          statusDot.classList.add("offline");
+          statusText.textContent = isBn ? "অফলাইন মোড (IndexedDB)" : "Standalone Offline (IndexedDB)";
+        }
+      }
+
+      const pendingCount = Number(syncInfo.pendingOutboxCount || 0);
+      const localRev = Number(syncInfo.lastSyncedRev || 0);
+      if (outboxEl) {
+        outboxEl.textContent = isBn ? `আউটবক্স: ${pendingCount} পেন্ডিং` : `Outbox: ${pendingCount} pending`;
+      }
+
+      const coreModules = [
+        { key: "products", label: isBn ? "পণ্য (Products)" : "Products" },
+        { key: "sales", label: isBn ? "বিক্রয় (Sales)" : "Sales" },
+        { key: "invoices", label: isBn ? "ইনভয়েস (Invoices)" : "Invoices" },
+        { key: "customers", label: isBn ? "কাস্টমার (Customers)" : "Customers" },
+        { key: "suppliers", label: isBn ? "সাপ্লায়ার (Suppliers)" : "Suppliers" },
+        { key: "purchases", label: isBn ? "ক্রয় (Purchases)" : "Purchases" },
+        { key: "expenses", label: isBn ? "ব্যয় (Expenses)" : "Expenses" },
+        { key: "journalEntries", label: isBn ? "জার্নাল এন্ট্রি" : "Journal Entries" }
+      ];
+
+      let remoteStats = null;
+      if (!syncInfo.standaloneOffline && syncInfo.authenticated && window.SelfHostedSync?.fetchServerStats) {
+        const res = await window.SelfHostedSync.fetchServerStats();
+        if (res?.ok && res.stats) {
+          remoteStats = res.stats;
+        }
+      }
+
+      if (remoteStats) {
+        if (dbSizeEl) dbSizeEl.textContent = this.formatBytesCompact(remoteStats.dbSizeBytes);
+        if (engineEl) engineEl.textContent = remoteStats.engine || "SQLite (WAL)";
+        if (revEl) revEl.textContent = `#${remoteStats.latestRev} / L#${localRev}`;
+        if (recEl) recEl.textContent = Number(remoteStats.activeRecordsTotal || 0).toLocaleString();
+        if (tombEl) tombEl.textContent = isBn ? `${remoteStats.tombstonesTotal || 0}টি ডিলিট চিহ্ন` : `${remoteStats.tombstonesTotal || 0} deleted`;
+        if (cliEl) cliEl.textContent = isBn ? `${remoteStats.connectedClients || 0}টি সক্রিয়` : `${remoteStats.connectedClients || 0} live`;
+        if (usrEl) usrEl.textContent = isBn ? `${remoteStats.activeUsersTotal || 0}/${remoteStats.usersTotal || 0} স্টাফ` : `${remoteStats.activeUsersTotal || 0}/${remoteStats.usersTotal || 0} staff`;
+        if (metaEl) {
+          metaEl.textContent = (isBn ? "সার্ভার আপটাইম: " : "Server uptime: ") + this.formatUptimeCompact(remoteStats.uptimeSeconds);
+        }
+
+        if (modGrid) {
+          const counts = remoteStats.storeCounts || {};
+          modGrid.innerHTML = coreModules.map(m => `
+            <div class="smp-srv-mod-item">
+              <span style="color:var(--text-muted);">${escapeHtml(m.label)}</span>
+              <span class="smp-srv-mod-item-val">${Number(counts[m.key] || 0).toLocaleString()}</span>
+            </div>
+          `).join("");
+        }
+        return;
+      }
+
+      // Offline / unauthenticated fallback: compute real local IndexedDB counts (zero mock data)
+      const localCounts = {};
+      let localTotal = 0;
+      for (const m of coreModules) {
+        try {
+          const rows = typeof dbGetAll === "function" ? (await dbGetAll(m.key)) || [] : [];
+          localCounts[m.key] = rows.length;
+          localTotal += rows.length;
+        } catch {
+          localCounts[m.key] = 0;
+        }
+      }
+      let localUsersCount = 0;
+      try {
+        localUsersCount = ((await dbGetAll("users")) || []).filter(u => u.status !== "inactive").length;
+      } catch {}
+
+      if (dbSizeEl) dbSizeEl.textContent = isBn ? "লোকাল DB" : "Local DB";
+      if (engineEl) engineEl.textContent = "IndexedDB";
+      if (revEl) revEl.textContent = syncInfo.standaloneOffline ? (isBn ? "অফলাইন" : "Offline") : `L#${localRev}`;
+      if (recEl) recEl.textContent = localTotal.toLocaleString();
+      if (tombEl) tombEl.textContent = isBn ? "লোকাল মডিউল সংখ্যা" : "Core local stores";
+      if (cliEl) cliEl.textContent = "1";
+      if (usrEl) usrEl.textContent = isBn ? `${localUsersCount}টি স্টাফ অ্যাকাউন্ট` : `${localUsersCount} staff accounts`;
+      if (metaEl) {
+        metaEl.textContent = syncInfo.standaloneOffline
+          ? (isBn ? "সার্ভার যুক্ত করলে রিয়েল-টাইম SQLite পরিসংখ্যান দেখাবে" : "Connect a server to view live SQLite metrics")
+          : (isBn ? "SQLite তথ্য দেখতে অনলাইন সেশনে লগইন করুন" : "Unlock with online session for SQLite telemetry");
+      }
+
+      if (modGrid) {
+        modGrid.innerHTML = coreModules.map(m => `
+          <div class="smp-srv-mod-item">
+            <span style="color:var(--text-muted);">${escapeHtml(m.label)}</span>
+            <span class="smp-srv-mod-item-val">${Number(localCounts[m.key] || 0).toLocaleString()}</span>
+          </div>
+        `).join("");
+      }
+    },
+
+    async runManualSyncNow() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      if (!window.SelfHostedSync || window.SelfHostedSync.isStandaloneOffline()) {
+        showToast(isBn ? "আগে সেলফ-হোস্টেড সার্ভার URL সংযুক্ত করুন।" : "Connect a self-hosted server first.", "warning");
+        return;
+      }
+      if (!window.SelfHostedSync.isAuthenticated()) {
+        showToast(isBn ? "সিঙ্ক করতে অনলাইন সেশনে আনলক/লগইন করুন।" : "Unlock with your online session to sync.", "warning");
+        return;
+      }
+      await window.SelfHostedSync.syncNow();
+      await this.refreshServerDashboardUI();
+      showToast(isBn ? "সার্ভারের সাথে সিঙ্ক সম্পন্ন হয়েছে ✅" : "Synced with server ✅", "success", 2800);
+    },
+
+    async runFullResyncFromServer() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      if (!window.SelfHostedSync || window.SelfHostedSync.isStandaloneOffline()) {
+        showToast(isBn ? "আগে সেলফ-হোস্টেড সার্ভার URL সংযুক্ত করুন।" : "Connect a self-hosted server first.", "warning");
+        return;
+      }
+      if (!window.SelfHostedSync.isAuthenticated()) {
+        showToast(isBn ? "রিসিঙ্ক করতে অনলাইন সেশনে লগইন করুন।" : "Log in with an online session to run full resync.", "warning");
+        return;
+      }
+      await window.SelfHostedSync.forceFullResync();
+      await this.refreshServerDashboardUI();
+      showToast(isBn ? "সার্ভার থেকে পূর্ণাঙ্গ রিসিঙ্ক সম্পন্ন হয়েছে ⚡" : "Full resync from server completed ⚡", "success", 3200);
+    },
+
+    async downloadServerSqliteBackup() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      if (!window.SelfHostedSync || window.SelfHostedSync.isStandaloneOffline()) {
+        showToast(isBn ? "সার্ভার ব্যাকআপ ডাউনলোড করতে সার্ভারে যুক্ত থাকুন।" : "Connect to a server first to download SQLite backup.", "warning");
+        return;
+      }
+      if (!window.SelfHostedSync.isAuthenticated()) {
+        showToast(isBn ? "সার্ভার সেশনে লগইন করা নেই।" : "Not authenticated with server.", "warning");
+        return;
+      }
+      const res = await window.SelfHostedSync.downloadServerBackup();
+      if (!res?.ok || !res.blob) {
+        showToast(res?.error || (isBn ? "ব্যাকআপ ডাউনলোড ব্যর্থ হয়েছে।" : "Backup download failed."), "danger");
+        return;
+      }
+      if (typeof this.downloadFileCompat === "function") {
+        await this.downloadFileCompat(res.blob, res.filename || "shop_backup.sqlite", "application/vnd.sqlite3");
+      }
+      showToast(
+        isBn ? `SQLite ব্যাকআপ প্রস্তুত: ${res.filename} ✅` : `SQLite backup ready: ${res.filename} ✅`,
+        "success",
+        3500
+      );
+    },
+
+    async onRemoteSyncApplied(changedStores = []) {
+      try {
+        const stores = Array.isArray(changedStores) ? changedStores : [];
+        if (stores.includes("settings")) {
+          const freshSettings = await dbGet("settings", "app_settings").catch(() => null);
+          if (freshSettings && typeof freshSettings === "object") {
+            this.settings = Object.assign(this.settings || {}, freshSettings);
+            if (typeof this.applyAccentTheme === "function" && freshSettings.accentTheme) {
+              this.applyAccentTheme(freshSettings.accentTheme, { persistLocal: true });
+            }
+            if (typeof this.applyFontSettings === "function" && (freshSettings.englishFont || freshSettings.bengaliFont || freshSettings.fontScale)) {
+              this.applyFontSettings({
+                englishFont: freshSettings.englishFont,
+                bengaliFont: freshSettings.bengaliFont,
+                fontScale: freshSettings.fontScale
+              }, { persistLocal: true });
+            }
+            this.updateHeaderUI();
+          }
+        }
+
+        if (stores.includes("users") && this.currentUser) {
+          const freshMe = await dbGet("users", this.currentUser.id).catch(() => null);
+          if (!freshMe || freshMe.status === "inactive") {
+            if (typeof this.lockAppNow === "function") {
+              await this.lockAppNow();
+            }
+            return;
+          }
+          this.currentUser = freshMe;
+          this.updateHeaderUI();
+        }
+
+        if (stores.includes("recycleBin") && typeof this.updateRecycleBinBadge === "function") {
+          await this.updateRecycleBinBadge();
+        }
+
+        if (this.isLocked || !this.currentUser) return;
+
+        // Refresh live Server/SQLite telemetry when Settings → Database tab is open
+        if (this.currentView === "settings" && this._activeSettingsTab === "database" && typeof this.refreshServerDashboardUI === "function") {
+          void this.refreshServerDashboardUI();
+        }
+
+        // Optional user-controlled toast notification when remote updates arrive live
+        try {
+          if (stores.length > 0 && localStorage.getItem("smp_sync_toast_enabled") === "true") {
+            const now = Date.now();
+            if (!this._lastSyncToastAt || now - this._lastSyncToastAt > 4000) {
+              this._lastSyncToastAt = now;
+              const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+              showToast(
+                isBn ? "অন্য ডিভাইস থেকে নতুন ডাটা সিঙ্ক হয়েছে 🔄" : "Live data updated from another device 🔄",
+                "info",
+                2200
+              );
+            }
+          }
+        } catch {}
+
+        const globalModal = document.getElementById("globalModal");
+        const confirmOverlay = document.getElementById("confirmModalOverlay");
+        const modalOpen = Boolean(
+          (globalModal && globalModal.classList.contains("active")) ||
+          (confirmOverlay && confirmOverlay.classList.contains("active"))
+        );
+
+        const activeEl = document.activeElement;
+        const viewContainer = document.getElementById("viewContainer");
+        const typingInView = Boolean(
+          activeEl &&
+          viewContainer &&
+          viewContainer.contains(activeEl) &&
+          (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT")
+        );
+
+        const activePosCart = this.currentView === "sales" && Array.isArray(this.cart) && this.cart.length > 0;
+
+        if (modalOpen || typingInView || activePosCart) {
+          this._pendingLiveRefresh = true;
+          return;
+        }
+
+        this._pendingLiveRefresh = false;
+        await this.navigate(this.currentView || "dashboard", false);
+      } catch (err) {
+        console.warn("Live UI sync refresh warning:", err);
+      }
+    },
+
+    async onRemoteSystemReset() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      showToast(
+        isBn ? "সার্ভার ডাটাবেস রিসেট হয়েছে। অ্যাপ রিলোড হচ্ছে..." : "Server database was reset. Reloading...",
+        "warning",
+        3000
+      );
+      setTimeout(() => {
+        try {
+          window.location.reload();
+        } catch {}
+      }, 900);
+    },
+
+    async onAuthSessionExpired() {
+      if (this.isLocked || !this.currentUser) return;
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      showToast(
+        isBn ? "সার্ভার সেশনের মেয়াদ শেষ হয়েছে। সিঙ্ক চালু রাখতে আনলক করুন।" : "Server session expired. Please unlock to resume live sync.",
+        "warning",
+        4000
+      );
+      if (typeof this.lockAppNow === "function") {
+        await this.lockAppNow();
+      }
     },
 
     // SAVE SETTINGS

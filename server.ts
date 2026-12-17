@@ -4,13 +4,18 @@ import type { NextFunction, Request, Response } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import { WebSocketServer, WebSocket } from 'ws';
 import {
   ALLOWED_STORES,
   applySyncBatch,
   claimFirstRunSetup,
   countAuthUsers,
+  createSqliteBackupBuffer,
   findAuthUser,
   getBootstrapData,
+  getChangesSince,
+  getLatestRevision,
+  getServerDatabaseStats,
   getSqliteDb,
   listPublicUsers,
   resetSqliteDatabase,
@@ -98,6 +103,7 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
   }
 
   if (req.method === 'OPTIONS') {
@@ -153,6 +159,29 @@ function sanitizeSyncOps(rawOps: unknown): SyncOperation[] {
   return sanitizedOps;
 }
 
+interface SyncSocket extends WebSocket {
+  isAlive?: boolean;
+  authenticated?: boolean;
+  userId?: string;
+  clientId?: string;
+}
+
+const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
+
+function broadcastSyncEvent(payload: Record<string, unknown>): void {
+  const message = JSON.stringify(payload);
+  for (const client of wss.clients) {
+    const wsClient = client as SyncSocket;
+    if (wsClient.authenticated && wsClient.readyState === WebSocket.OPEN) {
+      try {
+        wsClient.send(message);
+      } catch {
+        // ignore transient broken pipe; heartbeat will reap dead client
+      }
+    }
+  }
+}
+
 app.get('/healthz', (_req: Request, res: Response) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });
 });
@@ -162,6 +191,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     status: 'ok',
     engine: 'sqlite',
     initialized: countAuthUsers() > 0,
+    latestRev: getLatestRevision(),
     timestamp: new Date().toISOString(),
   });
 });
@@ -179,6 +209,12 @@ app.get('/api/auth/status', (_req: Request, res: Response) => {
 app.post('/api/system/factory-reset', (_req: Request, res: Response) => {
   try {
     resetSqliteDatabase();
+    getSqliteDb();
+    broadcastSyncEvent({
+      type: 'system:reset',
+      rev: 0,
+      serverTime: new Date().toISOString(),
+    });
     res.status(200).json({
       success: true,
       message: 'Factory reset completed successfully. Backend initialized to zero state.',
@@ -280,6 +316,11 @@ app.post('/api/auth/claim-setup', (req: Request, res: Response) => {
       id: result.owner.id,
       username: result.owner.username,
       role: result.owner.role,
+    });
+
+    broadcastSyncEvent({
+      type: 'users:changed',
+      serverTime: new Date().toISOString(),
     });
 
     res.status(200).json({
@@ -410,6 +451,11 @@ app.post('/api/auth/sync-users', requireAuth, (req: AuthRequest, res: Response) 
       twoFactorEnabled: u.twoFactorEnabled,
     });
 
+    broadcastSyncEvent({
+      type: 'users:changed',
+      serverTime: new Date().toISOString(),
+    });
+
     res.status(200).json({ ok: true, user: saved });
   } catch (error: unknown) {
     const status = (error as { statusCode?: number })?.statusCode || 500;
@@ -429,9 +475,65 @@ app.get('/api/sync/bootstrap', requireAuth, (_req: AuthRequest, res: Response) =
   }
 });
 
+app.get('/api/sync/changes', requireAuth, (req: AuthRequest, res: Response) => {
+  try {
+    const rawSince = Number(req.query['since'] ?? 0);
+    const sinceRev = Number.isFinite(rawSince) && rawSince >= 0 ? Math.floor(rawSince) : 0;
+    const data = getChangesSince(sinceRev);
+    res.status(200).json(data);
+  } catch (error: unknown) {
+    console.error('Changes sync route failed:', error);
+    const message = error instanceof Error ? error.message : 'Failed to fetch store changes';
+    res.status(500).json({ error: message });
+  }
+});
+
+app.get('/api/sync/stats', requireAuth, (_req: AuthRequest, res: Response) => {
+  try {
+    const stats = getServerDatabaseStats();
+    let connectedClients = 0;
+    for (const client of wss.clients) {
+      const wsClient = client as SyncSocket;
+      if (wsClient.authenticated && wsClient.readyState === WebSocket.OPEN) {
+        connectedClients++;
+      }
+    }
+    res.status(200).json({
+      ...stats,
+      connectedClients,
+      uptimeSeconds: Math.floor(process.uptime()),
+    });
+  } catch (error: unknown) {
+    console.error('Stats route failed:', error);
+    const message = error instanceof Error ? error.message : 'Failed to read database statistics';
+    res.status(500).json({ error: message });
+  }
+});
+
+app.get('/api/sync/backup', requireAuth, (req: AuthRequest, res: Response) => {
+  try {
+    const requester = req.user!;
+    if (requester.role !== 'owner' && requester.role !== 'admin') {
+      res.status(403).json({ error: 'Only owners or admins can download server database backups' });
+      return;
+    }
+    const buf = createSqliteBackupBuffer();
+    const dateSlug = new Date().toISOString().slice(0, 10);
+    const fileName = `ShopManagement_SQLite_Backup_${dateSlug}.sqlite`;
+    res.setHeader('Content-Type', 'application/vnd.sqlite3');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(buf);
+  } catch (error: unknown) {
+    console.error('Database backup export failed:', error);
+    const message = error instanceof Error ? error.message : 'Failed to create database backup';
+    res.status(500).json({ error: message });
+  }
+});
+
 app.post('/api/sync/batch', requireAuth, (req: AuthRequest, res: Response) => {
   try {
-    const body = req.body as { ops?: unknown };
+    const body = req.body as { ops?: unknown; clientId?: unknown };
     if (!body || !Array.isArray(body.ops)) {
       res.status(400).json({ error: 'Invalid sync payload: ops array required' });
       return;
@@ -443,6 +545,22 @@ app.post('/api/sync/batch', requireAuth, (req: AuthRequest, res: Response) => {
 
     const sanitizedOps = sanitizeSyncOps(body.ops);
     const result = applySyncBatch(req.user!.userId, sanitizedOps);
+    const sourceClientId =
+      typeof body.clientId === 'string' && body.clientId.trim().length <= 64
+        ? body.clientId.trim()
+        : undefined;
+
+    if (result.applied > 0) {
+      broadcastSyncEvent({
+        type: 'sync:changed',
+        rev: result.rev,
+        changedStores: result.changedStores,
+        sourceClientId,
+        actorUserId: req.user!.userId,
+        serverTime: result.serverTime,
+      });
+    }
+
     res.status(200).json(result);
   } catch (error: unknown) {
     console.error('Batch sync route failed:', error);
@@ -488,8 +606,123 @@ async function startServer() {
     console.log(`Self-hosted server running at http://${HOST}:${PORT}`);
   });
 
+  wss.on('connection', (socket: WebSocket) => {
+    const wsClient = socket as SyncSocket;
+    wsClient.isAlive = true;
+    wsClient.authenticated = false;
+
+    const authTimer = setTimeout(() => {
+      if (!wsClient.authenticated && wsClient.readyState === WebSocket.OPEN) {
+        try {
+          wsClient.send(JSON.stringify({ type: 'auth:error', error: 'Authentication timeout' }));
+        } catch {}
+        wsClient.close(4001, 'Authentication timeout');
+      }
+    }, 6000);
+
+    wsClient.on('pong', () => {
+      wsClient.isAlive = true;
+    });
+
+    wsClient.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(String(raw || '')) as {
+          type?: string;
+          token?: string;
+          clientId?: string;
+        };
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'auth') {
+          const verified = typeof msg.token === 'string' ? verifySessionToken(msg.token) : null;
+          if (!verified) {
+            try {
+              wsClient.send(JSON.stringify({ type: 'auth:error', error: 'Invalid or expired session token' }));
+            } catch {}
+            wsClient.close(4001, 'Invalid session token');
+            return;
+          }
+          clearTimeout(authTimer);
+          wsClient.authenticated = true;
+          wsClient.userId = verified.sub;
+          wsClient.clientId = typeof msg.clientId === 'string' ? msg.clientId.slice(0, 64) : '';
+          wsClient.send(
+            JSON.stringify({
+              type: 'auth:ok',
+              latestRev: getLatestRevision(),
+              serverTime: new Date().toISOString(),
+            }),
+          );
+          return;
+        }
+
+        if (!wsClient.authenticated) return;
+
+        if (msg.type === 'ping') {
+          wsClient.send(
+            JSON.stringify({
+              type: 'pong',
+              latestRev: getLatestRevision(),
+              serverTime: new Date().toISOString(),
+            }),
+          );
+        }
+      } catch {
+        // ignore malformed JSON frames
+      }
+    });
+
+    wsClient.on('close', () => {
+      clearTimeout(authTimer);
+    });
+  });
+
+  const wsHeartbeatInterval = setInterval(() => {
+    for (const client of wss.clients) {
+      const wsClient = client as SyncSocket;
+      if (wsClient.isAlive === false) {
+        wsClient.terminate();
+        continue;
+      }
+      wsClient.isAlive = false;
+      try {
+        wsClient.ping();
+      } catch {
+        wsClient.terminate();
+      }
+    }
+  }, 25000);
+  wsHeartbeatInterval.unref();
+
+  server.on('upgrade', (req, socket, head) => {
+    try {
+      const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+      if (reqUrl.pathname !== '/ws/sync') {
+        socket.destroy();
+        return;
+      }
+      const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+      if (origin && !isOriginAllowed(req as unknown as Request, origin)) {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    } catch {
+      socket.destroy();
+    }
+  });
+
   const shutdown = (signal: string) => {
     console.log(`Received ${signal}. Gracefully shutting down...`);
+    clearInterval(wsHeartbeatInterval);
+    for (const client of wss.clients) {
+      try {
+        client.close(1001, 'Server shutting down');
+      } catch {}
+    }
     server.close(() => {
       console.log('HTTP server closed.');
       process.exit(0);

@@ -10,7 +10,16 @@ interface SyncOp {
 interface BootstrapResponse {
   stores: Record<string, Record<string, unknown>[]>;
   tombstones: Record<string, string[]>;
+  latestRev?: number;
   serverTime: string;
+}
+
+interface ChangesResponse {
+  sinceRev: number;
+  latestRev: number;
+  serverTime: string;
+  puts: Array<{ store: string; recordId: string; item: Record<string, unknown>; rev: number; serverUpdatedAt: string }>;
+  deletes: Array<{ store: string; recordId: string; rev: number; serverUpdatedAt: string }>;
 }
 
 export interface ClaimUserPayload {
@@ -35,6 +44,7 @@ export interface PublicDirectoryUser {
 
 const OUTBOX_STORAGE_KEY = 'smp_sql_sync_outbox_v2';
 const SERVER_URL_STORAGE_KEY = 'smp_selfhosted_server_url_v1';
+const LAST_REV_STORAGE_KEY = 'smp_sql_sync_last_rev_v1';
 
 declare global {
   interface Window {
@@ -55,19 +65,53 @@ declare global {
       currentView?: string;
       navigate?: (view: string, pushHistory?: boolean) => Promise<void>;
       showToast?: (msg: string, type?: string) => void;
+      updateHeaderUI?: () => void;
+      onRemoteSyncApplied?: (changedStores: string[]) => Promise<void> | void;
+      onRemoteSystemReset?: () => Promise<void> | void;
+      onAuthSessionExpired?: () => Promise<void> | void;
     };
     SelfHostedSync?: SelfHostedSyncApi;
     CloudSqlSync?: SelfHostedSyncApi;
   }
 }
 
+export interface ServerDatabaseStats {
+  engine: string;
+  dbSizeBytes: number;
+  latestRev: number;
+  activeRecordsTotal: number;
+  tombstonesTotal: number;
+  batchesTotal: number;
+  usersTotal: number;
+  activeUsersTotal: number;
+  storeCounts: Record<string, number>;
+  connectedClients: number;
+  uptimeSeconds: number;
+  serverTime: string;
+}
+
 export interface SelfHostedSyncApi {
   _suppressSync: boolean;
   isStandaloneOffline: () => boolean;
   isAuthenticated: () => boolean;
+  isRealtimeConnected: () => boolean;
+  getLastSyncedRev: () => number;
+  getPendingOutboxCount: () => number;
   getServerUrl: () => string;
+  getPairingUrl: () => string;
+  getSyncStatusInfo: () => {
+    standaloneOffline: boolean;
+    authenticated: boolean;
+    realtimeConnected: boolean;
+    lastSyncedRev: number;
+    pendingOutboxCount: number;
+    serverUrl: string;
+    pairingUrl: string;
+  };
   setServerUrl: (rawUrl: string) => { ok: boolean; normalized: string; error?: string };
-  testServerConnection: (rawUrl?: string) => Promise<{ ok: boolean; initialized?: boolean; error?: string }>;
+  testServerConnection: (rawUrl?: string) => Promise<{ ok: boolean; initialized?: boolean; latestRev?: number; error?: string }>;
+  fetchServerStats: () => Promise<{ ok: boolean; stats?: ServerDatabaseStats; error?: string }>;
+  downloadServerBackup: () => Promise<{ ok: boolean; blob?: Blob; filename?: string; error?: string }>;
   fetchLockScreenDirectory: () => Promise<PublicDirectoryUser[]>;
   claimFirstRunSetup: (params: {
     owner: ClaimUserPayload;
@@ -99,6 +143,9 @@ export interface SelfHostedSyncApi {
   ) => void;
   flushOutbox: () => Promise<void>;
   bootstrap: () => Promise<void>;
+  pullChanges: () => Promise<void>;
+  syncNow: () => Promise<void>;
+  forceFullResync: () => Promise<void>;
 }
 
 // Strictly in-memory session token (never persisted to localStorage or sessionStorage)
@@ -106,7 +153,16 @@ let inMemoryBearerToken: string | null = null;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let isFlushing = false;
 let isBootstrapping = false;
+let isPullingChanges = false;
+let pendingPullAgain = false;
 let nextSeq = Date.now();
+
+const clientId = `cli_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+let syncSocket: WebSocket | null = null;
+let socketAuthenticated = false;
+let wsReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let wsReconnectAttempt = 0;
+let fallbackInterval: ReturnType<typeof setInterval> | null = null;
 
 function normalizeServerUrl(raw: string): { ok: boolean; normalized: string; error?: string } {
   const trimmed = String(raw || '').trim();
@@ -144,7 +200,6 @@ function isCapacitorOrFileRuntime(): boolean {
   if (window.Capacitor?.isNativePlatform?.()) {
     return true;
   }
-  // Capacitor Android WebView defaults to https://localhost (no port) or http://localhost (no port)
   if (
     window.location.hostname === 'localhost' &&
     !window.location.port &&
@@ -175,6 +230,56 @@ function resolveApiBaseUrl(): string | null {
   return '';
 }
 
+function resolveWebSocketUrl(): string | null {
+  const base = resolveApiBaseUrl();
+  if (base === null || typeof window === 'undefined') return null;
+  if (!base) {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${window.location.host}/ws/sync`;
+  }
+  if (base.startsWith('https://')) {
+    return `wss://${base.slice(8)}/ws/sync`;
+  }
+  if (base.startsWith('http://')) {
+    return `ws://${base.slice(7)}/ws/sync`;
+  }
+  return null;
+}
+
+function getRevStorageKey(): string {
+  const base = resolveApiBaseUrl() || window.location.origin || 'same';
+  return `${LAST_REV_STORAGE_KEY}:${base}`;
+}
+
+function getLastSyncedRev(): number {
+  try {
+    const raw = localStorage.getItem(getRevStorageKey());
+    const n = Number(raw || '0');
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function setLastSyncedRev(rev: number): void {
+  try {
+    const clean = Number.isFinite(rev) && rev >= 0 ? Math.floor(rev) : 0;
+    localStorage.setItem(getRevStorageKey(), String(clean));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function handleUnauthorizedSession(): void {
+  const hadToken = Boolean(inMemoryBearerToken);
+  inMemoryBearerToken = null;
+  disconnectRealtimeSocket();
+  if (hadToken) {
+    window.App?.updateHeaderUI?.();
+    void window.App?.onAuthSessionExpired?.();
+  }
+}
+
 async function apiFetch(path: string, init: RequestInit = {}, overrideBase?: string): Promise<Response> {
   const base = overrideBase !== undefined ? overrideBase : resolveApiBaseUrl();
   if (base === null) {
@@ -195,7 +300,7 @@ async function apiFetch(path: string, init: RequestInit = {}, overrideBase?: str
   });
 
   if (response.status === 401 && path !== '/api/auth/login') {
-    inMemoryBearerToken = null;
+    handleUnauthorizedSession();
   }
   return response;
 }
@@ -219,9 +324,21 @@ function writeOutbox(ops: SyncOp[]): void {
   }
 }
 
+function getPendingOutboxKeySet(): Set<string> {
+  const set = new Set<string>();
+  for (const op of readOutbox()) {
+    if (op.op === 'clear') {
+      set.add(`${op.store}:*`);
+    } else {
+      const recId = op.recordId || String(op.item?.['id'] ?? '');
+      if (recId) set.add(`${op.store}:${recId}`);
+    }
+  }
+  return set;
+}
+
 function enqueueOps(newOps: SyncOp[]): void {
   if (!newOps.length) return;
-  // In pure standalone mode (file:// or APK without Server URL), do not accumulate unbounded outbox unless URL is set or hosted
   const base = resolveApiBaseUrl();
   if (base === null) return;
 
@@ -251,10 +368,10 @@ function enqueueOps(newOps: SyncOp[]): void {
   }
 
   writeOutbox(queue);
-  scheduleFlush();
+  scheduleFlush(180);
 }
 
-function scheduleFlush(delayMs = 350): void {
+function scheduleFlush(delayMs = 180): void {
   if (flushTimer) clearTimeout(flushTimer);
   flushTimer = setTimeout(() => {
     flushTimer = null;
@@ -272,27 +389,43 @@ async function flushOutbox(): Promise<void> {
   if (!queue.length) return;
 
   isFlushing = true;
+  let shouldPullGap = false;
   try {
     const chunk = queue.slice(0, 500);
     const flushedSeqs = new Set(chunk.map((op, idx) => op.seq ?? `${op.store}:${op.recordId ?? ''}:${idx}`));
     const res = await apiFetch('/api/sync/batch', {
       method: 'POST',
-      body: JSON.stringify({ ops: chunk }),
+      body: JSON.stringify({ ops: chunk, clientId }),
     });
     if (!res.ok) {
       throw new Error(`Sync failed (${res.status})`);
     }
+    const result = (await res.json()) as { applied?: number; rev?: number };
     const latest = readOutbox();
     const remaining = latest.filter((op, idx) => !flushedSeqs.has(op.seq ?? `${op.store}:${op.recordId ?? ''}:${idx}`));
     writeOutbox(remaining);
 
+    if (typeof result?.rev === 'number' && result.rev > 0) {
+      const prevRev = getLastSyncedRev();
+      if (prevRev > 0 && result.rev === prevRev + 1) {
+        setLastSyncedRev(result.rev);
+      } else if (result.rev > prevRev) {
+        // Concurrent edits occurred on the server from another client; pull the delta cleanly
+        shouldPullGap = true;
+      }
+    }
+
     if (remaining.length > 0) {
-      scheduleFlush(150);
+      scheduleFlush(120);
     }
   } catch (err) {
     console.warn('Background SQLite sync deferred (offline/retry on next change):', err);
   } finally {
     isFlushing = false;
+  }
+
+  if (shouldPullGap) {
+    void pullChangesFromServer();
   }
 }
 
@@ -330,6 +463,109 @@ async function collectAllLocalAsOps(): Promise<SyncOp[]> {
   return ops;
 }
 
+async function notifyRemoteChangesApplied(changedStores: string[]): Promise<void> {
+  if (!changedStores.length) return;
+  if (typeof window.App?.onRemoteSyncApplied === 'function') {
+    await window.App.onRemoteSyncApplied(changedStores);
+  } else if (window.App?.navigate) {
+    await window.App.navigate(window.App.currentView || 'dashboard', false);
+  }
+}
+
+async function pullChangesFromServer(): Promise<void> {
+  const base = resolveApiBaseUrl();
+  if (base === null || !inMemoryBearerToken) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+  const sinceRev = getLastSyncedRev();
+  if (sinceRev <= 0) {
+    await bootstrapFromServer();
+    return;
+  }
+
+  if (isPullingChanges || isBootstrapping) {
+    pendingPullAgain = true;
+    return;
+  }
+
+  isPullingChanges = true;
+  try {
+    const res = await apiFetch(`/api/sync/changes?since=${sinceRev}`);
+    if (!res.ok) return;
+    const data = (await res.json()) as ChangesResponse;
+    if (!data || typeof data.latestRev !== 'number') return;
+
+    if (data.latestRev < sinceRev) {
+      // Server database was reset or rolled back; run full bootstrap
+      setLastSyncedRev(0);
+      isPullingChanges = false;
+      await bootstrapFromServer();
+      return;
+    }
+
+    if (data.puts.length === 0 && data.deletes.length === 0) {
+      if (data.latestRev > sinceRev) {
+        setLastSyncedRev(data.latestRev);
+      }
+      return;
+    }
+
+    const pendingKeys = getPendingOutboxKeySet();
+    const touchedStores = new Set<string>();
+    const prevAcctSuppress = window.AccountingEngine?._suppressHooks;
+    selfHostedSync._suppressSync = true;
+    if (window.AccountingEngine) window.AccountingEngine._suppressHooks = true;
+
+    try {
+      for (const del of data.deletes) {
+        if (pendingKeys.has(`${del.store}:*`) || pendingKeys.has(`${del.store}:${del.recordId}`)) {
+          continue;
+        }
+        if (typeof window.dbDelete === 'function') {
+          await window.dbDelete(del.store, del.recordId);
+          touchedStores.add(del.store);
+        }
+      }
+
+      for (const put of data.puts) {
+        if (pendingKeys.has(`${put.store}:*`) || pendingKeys.has(`${put.store}:${put.recordId}`)) {
+          continue;
+        }
+        if (typeof window.dbPut === 'function' && put.item) {
+          await window.dbPut(put.store, put.item);
+          touchedStores.add(put.store);
+        }
+      }
+
+      if (window.AppStoreCache?.invalidate) {
+        for (const s of touchedStores) {
+          window.AppStoreCache.invalidate(s);
+        }
+      }
+    } finally {
+      selfHostedSync._suppressSync = false;
+      if (window.AccountingEngine) window.AccountingEngine._suppressHooks = prevAcctSuppress;
+    }
+
+    setLastSyncedRev(data.latestRev);
+
+    if (touchedStores.size > 0) {
+      if (touchedStores.has('users')) {
+        void fetchLockScreenDirectory();
+      }
+      await notifyRemoteChangesApplied(Array.from(touchedStores));
+    }
+  } catch (err) {
+    console.warn('Incremental delta sync skipped:', err);
+  } finally {
+    isPullingChanges = false;
+    if (pendingPullAgain) {
+      pendingPullAgain = false;
+      setTimeout(() => void pullChangesFromServer(), 60);
+    }
+  }
+}
+
 async function bootstrapFromServer(): Promise<void> {
   if (isBootstrapping) return;
   const base = resolveApiBaseUrl();
@@ -347,7 +583,8 @@ async function bootstrapFromServer(): Promise<void> {
 
     const storeList = Array.isArray(window.STORES) ? window.STORES : Object.keys(data.stores);
     const uploadQueue: SyncOp[] = [];
-    let localChanged = false;
+    const touchedStores = new Set<string>();
+    const pendingKeys = getPendingOutboxKeySet();
 
     const prevAcctSuppress = window.AccountingEngine?._suppressHooks;
     selfHostedSync._suppressSync = true;
@@ -380,24 +617,29 @@ async function bootstrapFromServer(): Promise<void> {
         );
 
         for (const deletedId of tombstoneSet) {
-          if (localMap.has(deletedId)) {
+          if (localMap.has(deletedId) && !pendingKeys.has(`${store}:${deletedId}`)) {
             await window.dbDelete(store, deletedId);
             localMap.delete(deletedId);
-            localChanged = true;
+            touchedStores.add(store);
           }
         }
 
         for (const [recId, serverItem] of serverMap.entries()) {
+          if (pendingKeys.has(`${store}:${recId}`) || pendingKeys.has(`${store}:*`)) continue;
           const localItem = localMap.get(recId);
           if (!localItem) {
             await window.dbPut(store, serverItem);
-            localChanged = true;
+            touchedStores.add(store);
           } else {
             const serverTs = parseTimestamp(serverItem);
             const localTs = parseTimestamp(localItem);
             if (serverTs > localTs) {
               await window.dbPut(store, serverItem);
-              localChanged = true;
+              touchedStores.add(store);
+            } else if (serverTs === localTs && JSON.stringify(serverItem) !== JSON.stringify(localItem)) {
+              // Equal or missing updatedAt timestamps: server wins as authoritative state
+              await window.dbPut(store, serverItem);
+              touchedStores.add(store);
             }
           }
         }
@@ -436,24 +678,194 @@ async function bootstrapFromServer(): Promise<void> {
       if (window.AccountingEngine) window.AccountingEngine._suppressHooks = prevAcctSuppress;
     }
 
+    let finalRev = typeof data.latestRev === 'number' ? data.latestRev : getLastSyncedRev();
+
     if (uploadQueue.length > 0) {
       for (let i = 0; i < uploadQueue.length; i += 500) {
         const chunk = uploadQueue.slice(i, i + 500);
-        await apiFetch('/api/sync/batch', {
+        const batchRes = await apiFetch('/api/sync/batch', {
           method: 'POST',
-          body: JSON.stringify({ ops: chunk }),
+          body: JSON.stringify({ ops: chunk, clientId }),
         });
+        if (batchRes.ok) {
+          const batchData = (await batchRes.json()) as { rev?: number };
+          if (typeof batchData?.rev === 'number') {
+            finalRev = batchData.rev;
+          }
+        }
       }
     }
 
-    if (localChanged && window.App?.navigate) {
-      await window.App.navigate(window.App.currentView || 'dashboard', false);
+    setLastSyncedRev(finalRev);
+
+    if (touchedStores.size > 0) {
+      await notifyRemoteChangesApplied(Array.from(touchedStores));
     }
   } catch (err) {
     console.warn('Self-hosted SQLite bootstrap skipped:', err);
   } finally {
     isBootstrapping = false;
   }
+}
+
+function disconnectRealtimeSocket(): void {
+  if (wsReconnectTimer) {
+    clearTimeout(wsReconnectTimer);
+    wsReconnectTimer = null;
+  }
+  socketAuthenticated = false;
+  if (syncSocket) {
+    try {
+      syncSocket.onopen = null;
+      syncSocket.onmessage = null;
+      syncSocket.onclose = null;
+      syncSocket.onerror = null;
+      syncSocket.close();
+    } catch {
+      // ignore socket close errors
+    }
+    syncSocket = null;
+  }
+}
+
+function scheduleSocketReconnect(): void {
+  if (wsReconnectTimer) return;
+  if (!inMemoryBearerToken || resolveApiBaseUrl() === null) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+  const delayMs = Math.min(15000, 1000 * Math.pow(2, Math.min(wsReconnectAttempt, 4)));
+  wsReconnectAttempt++;
+  wsReconnectTimer = setTimeout(() => {
+    wsReconnectTimer = null;
+    connectRealtimeSocket();
+  }, delayMs);
+}
+
+function connectRealtimeSocket(): void {
+  if (typeof window === 'undefined' || typeof WebSocket === 'undefined') return;
+  const wsUrl = resolveWebSocketUrl();
+  if (!wsUrl || !inMemoryBearerToken) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+  if (syncSocket && (syncSocket.readyState === WebSocket.OPEN || syncSocket.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+
+  disconnectRealtimeSocket();
+
+  try {
+    const ws = new WebSocket(wsUrl);
+    syncSocket = ws;
+
+    ws.onopen = () => {
+      wsReconnectAttempt = 0;
+      if (!inMemoryBearerToken) {
+        ws.close();
+        return;
+      }
+      try {
+        ws.send(JSON.stringify({ type: 'auth', token: inMemoryBearerToken, clientId }));
+      } catch {
+        // ignore send error; close handler will reconnect
+      }
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(String(event.data || '')) as {
+          type?: string;
+          rev?: number;
+          latestRev?: number;
+          sourceClientId?: string;
+        };
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'auth:ok') {
+          socketAuthenticated = true;
+          window.App?.updateHeaderUI?.();
+          const serverRev = Number(msg.latestRev ?? 0);
+          const localRev = getLastSyncedRev();
+          if (localRev === 0 || serverRev > localRev) {
+            void pullChangesFromServer();
+          }
+          return;
+        }
+
+        if (msg.type === 'auth:error') {
+          handleUnauthorizedSession();
+          return;
+        }
+
+        if (msg.type === 'sync:changed') {
+          const incomingRev = Number(msg.rev ?? 0);
+          const localRev = getLastSyncedRev();
+          if (msg.sourceClientId === clientId && incomingRev === localRev) {
+            return;
+          }
+          if (incomingRev > localRev || localRev === 0) {
+            void pullChangesFromServer();
+          }
+          return;
+        }
+
+        if (msg.type === 'users:changed') {
+          void fetchLockScreenDirectory();
+          return;
+        }
+
+        if (msg.type === 'system:reset') {
+          setLastSyncedRev(0);
+          writeOutbox([]);
+          void window.App?.onRemoteSystemReset?.();
+          return;
+        }
+
+        if (msg.type === 'pong') {
+          const serverRev = Number(msg.latestRev ?? 0);
+          if (serverRev > getLastSyncedRev()) {
+            void pullChangesFromServer();
+          }
+        }
+      } catch {
+        // ignore invalid frames
+      }
+    };
+
+    ws.onclose = () => {
+      if (syncSocket === ws) {
+        syncSocket = null;
+      }
+      socketAuthenticated = false;
+      window.App?.updateHeaderUI?.();
+      scheduleSocketReconnect();
+    };
+
+    ws.onerror = () => {
+      // onclose fires right after onerror and schedules reconnect
+    };
+  } catch {
+    scheduleSocketReconnect();
+  }
+}
+
+function ensureFallbackHeartbeat(): void {
+  if (fallbackInterval) return;
+  fallbackInterval = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!inMemoryBearerToken || resolveApiBaseUrl() === null) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+    if (syncSocket && syncSocket.readyState === WebSocket.OPEN && socketAuthenticated) {
+      try {
+        syncSocket.send(JSON.stringify({ type: 'ping' }));
+      } catch {
+        connectRealtimeSocket();
+      }
+    } else {
+      connectRealtimeSocket();
+      void pullChangesFromServer();
+    }
+  }, 12000);
 }
 
 async function fetchLockScreenDirectory(): Promise<PublicDirectoryUser[]> {
@@ -468,7 +880,6 @@ async function fetchLockScreenDirectory(): Promise<PublicDirectoryUser[]> {
       return [];
     }
 
-    // Merge safe display metadata into local IndexedDB users for lock screen selection
     if (typeof window.dbGet === 'function' && typeof window.dbPut === 'function') {
       selfHostedSync._suppressSync = true;
       try {
@@ -479,6 +890,7 @@ async function fetchLockScreenDirectory(): Promise<PublicDirectoryUser[]> {
             existing['username'] = u.username;
             existing['role'] = u.role;
             existing['status'] = u.status;
+            existing['twoFactorEnabled'] = u.twoFactorEnabled;
             await window.dbPut('users', existing);
           } else {
             await window.dbPut('users', {
@@ -516,20 +928,53 @@ const selfHostedSync: SelfHostedSyncApi = {
     return Boolean(inMemoryBearerToken);
   },
 
+  isRealtimeConnected() {
+    return Boolean(inMemoryBearerToken && syncSocket && syncSocket.readyState === WebSocket.OPEN && socketAuthenticated);
+  },
+
+  getLastSyncedRev,
+
+  getPendingOutboxCount() {
+    return readOutbox().length;
+  },
+
   getServerUrl() {
     return getStoredServerUrl();
+  },
+
+  getPairingUrl() {
+    const stored = getStoredServerUrl();
+    if (stored) return stored;
+    if (typeof window !== 'undefined' && !isCapacitorOrFileRuntime() && window.location.protocol !== 'file:') {
+      return window.location.origin;
+    }
+    return '';
+  },
+
+  getSyncStatusInfo() {
+    return {
+      standaloneOffline: resolveApiBaseUrl() === null,
+      authenticated: Boolean(inMemoryBearerToken),
+      realtimeConnected: Boolean(inMemoryBearerToken && syncSocket && syncSocket.readyState === WebSocket.OPEN && socketAuthenticated),
+      lastSyncedRev: getLastSyncedRev(),
+      pendingOutboxCount: readOutbox().length,
+      serverUrl: getStoredServerUrl(),
+      pairingUrl: selfHostedSync.getPairingUrl(),
+    };
   },
 
   setServerUrl(rawUrl: string) {
     const result = normalizeServerUrl(rawUrl);
     if (!result.ok) return result;
     try {
+      disconnectRealtimeSocket();
       if (result.normalized) {
         localStorage.setItem(SERVER_URL_STORAGE_KEY, result.normalized);
       } else {
         localStorage.removeItem(SERVER_URL_STORAGE_KEY);
       }
       inMemoryBearerToken = null;
+      setLastSyncedRev(0);
     } catch (err) {
       return {
         ok: false,
@@ -554,12 +999,64 @@ const selfHostedSync: SelfHostedSyncApi = {
       if (!res.ok) {
         return { ok: false, error: `Server responded with status ${res.status}` };
       }
-      const data = (await res.json()) as { status?: string; initialized?: boolean };
-      return { ok: data?.status === 'ok', initialized: Boolean(data?.initialized) };
+      const data = (await res.json()) as { status?: string; initialized?: boolean; latestRev?: number };
+      return {
+        ok: data?.status === 'ok',
+        initialized: Boolean(data?.initialized),
+        latestRev: typeof data?.latestRev === 'number' ? data.latestRev : undefined,
+      };
     } catch (err) {
       return {
         ok: false,
         error: err instanceof Error ? err.message : 'Cannot reach self-hosted server',
+      };
+    }
+  },
+
+  async fetchServerStats() {
+    const base = resolveApiBaseUrl();
+    if (base === null || !inMemoryBearerToken) {
+      return { ok: false, error: 'Not authenticated with server' };
+    }
+    try {
+      const res = await apiFetch('/api/sync/stats');
+      if (!res.ok) {
+        return { ok: false, error: `Failed to fetch server stats (${res.status})` };
+      }
+      const stats = (await res.json()) as ServerDatabaseStats;
+      return { ok: true, stats };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to reach server',
+      };
+    }
+  },
+
+  async downloadServerBackup() {
+    const base = resolveApiBaseUrl();
+    if (base === null || !inMemoryBearerToken) {
+      return { ok: false, error: 'Sign in with an online server session first' };
+    }
+    try {
+      const res = await apiFetch('/api/sync/backup');
+      if (!res.ok) {
+        let msg = `Backup download failed (${res.status})`;
+        try {
+          const errJson = (await res.json()) as { error?: string };
+          if (errJson?.error) msg = errJson.error;
+        } catch {}
+        return { ok: false, error: msg };
+      }
+      const blob = await res.blob();
+      const disp = res.headers.get('Content-Disposition') || '';
+      const match = disp.match(/filename="?([^"]+)"?/i);
+      const filename = match?.[1] || `ShopManagement_SQLite_Backup_${new Date().toISOString().slice(0, 10)}.sqlite`;
+      return { ok: true, blob, filename };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to download backup',
       };
     }
   },
@@ -583,7 +1080,9 @@ const selfHostedSync: SelfHostedSyncApi = {
       const data = (await res.json()) as { ok?: boolean; token?: string };
       if (data?.ok && data.token) {
         inMemoryBearerToken = data.token;
-        setTimeout(() => void flushOutbox(), 250);
+        ensureFallbackHeartbeat();
+        connectRealtimeSocket();
+        setTimeout(() => void flushOutbox(), 200);
         return true;
       }
       return false;
@@ -608,12 +1107,13 @@ const selfHostedSync: SelfHostedSyncApi = {
         const data = (await res.json()) as { token?: string; user?: PublicDirectoryUser };
         if (data?.token) {
           inMemoryBearerToken = data.token;
-          setTimeout(() => void bootstrapFromServer(), 200);
+          ensureFallbackHeartbeat();
+          connectRealtimeSocket();
+          setTimeout(() => void selfHostedSync.syncNow(), 120);
           return { verified: true, offlineFallback: false, user: data.user };
         }
       }
 
-      // If server returned 401/400, check whether this is a brand-new uninitialized SQLite server migrating an existing shop
       if (localVerified && localUser) {
         try {
           const statusRes = await apiFetch('/api/auth/status');
@@ -643,7 +1143,6 @@ const selfHostedSync: SelfHostedSyncApi = {
 
       return { verified: false, offlineFallback: false };
     } catch {
-      // Server unreachable / offline -> allow local IndexedDB offline resilience
       return { verified: Boolean(localVerified), offlineFallback: true };
     }
   },
@@ -665,6 +1164,7 @@ const selfHostedSync: SelfHostedSyncApi = {
     const base = resolveApiBaseUrl();
     const tokenSnapshot = inMemoryBearerToken;
     inMemoryBearerToken = null;
+    disconnectRealtimeSocket();
     if (base !== null && tokenSnapshot) {
       try {
         await fetch(`${base}/api/auth/logout`, {
@@ -737,6 +1237,17 @@ const selfHostedSync: SelfHostedSyncApi = {
 
   flushOutbox,
   bootstrap: bootstrapFromServer,
+  pullChanges: pullChangesFromServer,
+  async syncNow() {
+    await flushOutbox();
+    await pullChangesFromServer();
+    connectRealtimeSocket();
+  },
+  async forceFullResync() {
+    await flushOutbox();
+    await bootstrapFromServer();
+    connectRealtimeSocket();
+  },
 };
 
 if (typeof window !== 'undefined') {
@@ -744,11 +1255,30 @@ if (typeof window !== 'undefined') {
   window.CloudSqlSync = selfHostedSync;
 
   window.addEventListener('online', () => {
-    void flushOutbox();
+    void selfHostedSync.syncNow();
+    window.App?.updateHeaderUI?.();
   });
 
-  // Remove stale Google cloud account UI elements if previously injected
+  window.addEventListener('offline', () => {
+    disconnectRealtimeSocket();
+    window.App?.updateHeaderUI?.();
+  });
+
+  window.addEventListener('focus', () => {
+    if (inMemoryBearerToken && resolveApiBaseUrl() !== null) {
+      connectRealtimeSocket();
+      void pullChangesFromServer();
+    }
+  });
+
   if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && inMemoryBearerToken && resolveApiBaseUrl() !== null) {
+        connectRealtimeSocket();
+        void pullChangesFromServer();
+      }
+    });
+
     document.getElementById('headerCloudAccountBtn')?.remove();
     document.getElementById('mobileCloudAccountBtn')?.remove();
   }

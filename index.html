@@ -25723,15 +25723,26 @@ async function renderReports(container) {
                     </div>
                   </div>
 
-                  <!-- Module Record Breakdown -->
+                  <!-- Module Record Breakdown (Expandable All Tables) -->
                   <div class="smp-srv-mod-section">
                     <div class="smp-srv-mod-title">
-                      <span>📊 ${_txt("Live Module Record Breakdown", "মডিউল অনুযায়ী রেকর্ডের পরিসংখ্যান")}</span>
+                      <span>📊 ${_txt("Live Module Record Breakdown", "মডিউল ও টেবিল অনুযায়ী রেকর্ডের পরিসংখ্যান")}</span>
                       <span id="srvDashMetaTime" style="font-size:11px; font-weight:600; color:var(--text-muted); font-variant-numeric:tabular-nums;"></span>
                     </div>
-                    <div class="smp-srv-mod-grid" id="srvDashModulesGrid">
+                    <div class="smp-srv-mod-grid" id="srvDashCoreGrid">
                       <div style="font-size:12px; color:var(--text-muted); grid-column:1 / -1;">${_txt("Loading database summary...", "ডাটাবেস তথ্য লোড হচ্ছে...")}</div>
                     </div>
+
+                    <details id="srvDashExpandableDetails" style="margin-top:12px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-surface); overflow:hidden;">
+                      <summary style="padding:11px 14px; font-size:12.5px; font-weight:700; color:var(--primary); cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; background:var(--bg-surface-alt);">
+                        <span>📂</span> <span>${_txt("View All 24+ Database Tables & Stores Breakdown", "সমস্ত ২৪+ ডাটাবেজ টেবিল ও স্টোরের পূর্ণাঙ্গ পরিসংখ্যান দেখুন")}</span>
+                      </summary>
+                      <div style="padding:12px; border-top:1px solid var(--border-color);">
+                        <div class="smp-srv-mod-grid" id="srvDashModulesGrid">
+                          <div style="font-size:12px; color:var(--text-muted); grid-column:1 / -1;">${_txt("Loading all tables...", "সকল টেবিল লোড হচ্ছে...")}</div>
+                        </div>
+                      </div>
+                    </details>
                   </div>
 
                   <!-- Practical Actions -->
@@ -36239,7 +36250,7 @@ async function renderReports(container) {
         currency: this.settings?.currency || "৳",
         shopLogo: this.settings?.shopLogo || "",
         businessType: "grocery",
-        ownerName: "",
+        ownerName: "Admin",
         username: "admin",
         authMode: "password",
         pinLength: 4,
@@ -38002,8 +38013,16 @@ async function renderReports(container) {
       rightBtn.style.display = (nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 10) ? "flex" : "none";
     },
 
-    // View Navigation Router with Universal History Stack
-    async navigate(view, addToHistory = true, isOverrideAllowed = false) {
+    // View Navigation Router with Universal History Stack and Silent Live Refresh support
+    async navigate(view, addToHistory = true, isOverrideAllowed = false, navOptions = {}) {
+      let opts = navOptions;
+      let historyFlag = addToHistory;
+      let overrideFlag = isOverrideAllowed;
+      if (typeof addToHistory === "object" && addToHistory !== null) {
+        opts = addToHistory;
+        historyFlag = opts.addToHistory !== false;
+        overrideFlag = Boolean(opts.isOverrideAllowed);
+      }
       const setupOverlay = document.getElementById("firstRunSetupOverlay");
       const isSetupVisible = Boolean(setupOverlay && setupOverlay.style.display && setupOverlay.style.display !== "none");
       if (this._initialized && !isSetupVisible && (!this.currentUser || this.isLocked)) {
@@ -38117,10 +38136,10 @@ async function renderReports(container) {
       };
 
       const permKey = this.getViewPermKey ? this.getViewPermKey(view) : null;
-      if (permKey && !isOverrideAllowed && !this.hasPermission(permKey)) {
+      if (permKey && !overrideFlag && !this.hasPermission(permKey)) {
         const vTitle = isBn ? (viewTitleMapBn[view] || view) : (viewTitleMapEn[view] || view);
         this.guardAction(permKey, isBn ? `'${vTitle}' মডিউলে প্রবেশ` : `Access '${vTitle}'`, () => {
-          this.navigate(view, addToHistory, true);
+          this.navigate(view, historyFlag, true, opts);
         });
         return;
       }
@@ -38182,7 +38201,7 @@ async function renderReports(container) {
       }
 
       // Universal History Stack Management
-      if (addToHistory !== false && !this.isNavigatingBack && this.currentView && this.currentView !== view) {
+      if (historyFlag !== false && !opts?.silent && !this.isNavigatingBack && this.currentView && this.currentView !== view) {
         if (!Array.isArray(this.navHistory)) this.navHistory = [];
         if (this.navHistory[this.navHistory.length - 1] !== this.currentView) {
           this.navHistory.push(this.currentView);
@@ -38193,7 +38212,7 @@ async function renderReports(container) {
             window.history.pushState({ view: view, smpNav: true }, '', '#' + view);
           }
         } catch (e) {}
-      } else if (!this.isNavigatingBack) {
+      } else if (!this.isNavigatingBack && !opts?.silent) {
         try {
           window.history.replaceState({ view: view, smpNav: true }, '', '#' + view);
         } catch (e) {}
@@ -38268,11 +38287,24 @@ async function renderReports(container) {
         if (activeMob) activeMob.classList.add("active");
       }
 
+      const isSilent = Boolean(opts && (opts.silent || opts.isSilent));
+
       const container = document.getElementById("viewContainer");
       if (!container) return;
-      container.innerHTML = '<div class="empty-state"><p>লোড হচ্ছে...</p></div>';
 
-      window.scrollTo(0, 0);
+      // Preserve scroll coordinates and focused inputs before rendering if silent
+      const prevWindowScrollX = window.scrollX;
+      const prevWindowScrollY = window.scrollY;
+      const prevContainerScroll = container.scrollTop;
+      const activeEl = document.activeElement;
+      const activeElId = (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT")) ? activeEl.id : null;
+      const selStart = (activeEl && typeof activeEl.selectionStart === "number") ? activeEl.selectionStart : null;
+      const selEnd = (activeEl && typeof activeEl.selectionEnd === "number") ? activeEl.selectionEnd : null;
+
+      if (!isSilent) {
+        container.innerHTML = '<div class="empty-state"><p>লোড হচ্ছে...</p></div>';
+        window.scrollTo(0, 0);
+      }
 
       switch (view) {
         case "dashboard":
@@ -38438,6 +38470,23 @@ async function renderReports(container) {
         default:
           await renderDashboard(container);
       }
+      if (isSilent) {
+        window.scrollTo(prevWindowScrollX, prevWindowScrollY);
+        if (container && prevContainerScroll > 0) {
+          container.scrollTop = prevContainerScroll;
+        }
+        if (activeElId) {
+          const restoredEl = document.getElementById(activeElId);
+          if (restoredEl && typeof restoredEl.focus === "function") {
+            try {
+              restoredEl.focus({ preventScroll: true });
+              if (selStart !== null && selEnd !== null && typeof restoredEl.setSelectionRange === "function") {
+                restoredEl.setSelectionRange(selStart, selEnd);
+              }
+            } catch {}
+          }
+        }
+      }
       if (typeof this.updateDesktopSidebarActive === "function") {
         this.updateDesktopSidebarActive(view);
       }
@@ -38499,7 +38548,7 @@ async function renderReports(container) {
       if (this._pendingLiveRefresh && !this.isLocked && this.currentUser) {
         this._pendingLiveRefresh = false;
         setTimeout(() => {
-          void this.navigate(this.currentView || "dashboard", false);
+          void this.navigate(this.currentView || "dashboard", false, false, { silent: true });
         }, 80);
       }
     },
@@ -48668,6 +48717,33 @@ async function renderReports(container) {
         { key: "suppliers", label: isBn ? "সাপ্লায়ার (Suppliers)" : "Suppliers" },
         { key: "purchases", label: isBn ? "ক্রয় (Purchases)" : "Purchases" },
         { key: "expenses", label: isBn ? "ব্যয় (Expenses)" : "Expenses" },
+        { key: "bankAccounts", label: isBn ? "ব্যাংক ও MFS" : "Bank & MFS" }
+      ];
+
+      const allModules = [
+        { key: "products", label: isBn ? "পণ্য (Products)" : "Products" },
+        { key: "sales", label: isBn ? "বিক্রয় (Sales)" : "Sales" },
+        { key: "invoices", label: isBn ? "ইনভয়েস (Invoices)" : "Invoices" },
+        { key: "customers", label: isBn ? "কাস্টমার (Customers)" : "Customers" },
+        { key: "suppliers", label: isBn ? "সাপ্লায়ার (Suppliers)" : "Suppliers" },
+        { key: "purchases", label: isBn ? "ক্রয় (Purchases)" : "Purchases" },
+        { key: "expenses", label: isBn ? "ব্যয় (Expenses)" : "Expenses" },
+        { key: "salesReturns", label: isBn ? "বিক্রয় রিটার্ন" : "Sales Returns" },
+        { key: "purchaseReturns", label: isBn ? "ক্রয় রিটার্ন" : "Purchase Returns" },
+        { key: "customerPayments", label: isBn ? "কাস্টমার পেমেন্ট" : "Customer Payments" },
+        { key: "supplierPayments", label: isBn ? "সাপ্লায়ার পেমেন্ট" : "Supplier Payments" },
+        { key: "income", label: isBn ? "অন্যান্য আয়" : "Other Income" },
+        { key: "bankAccounts", label: isBn ? "ব্যাংক ও MFS" : "Bank & MFS" },
+        { key: "emiPlans", label: isBn ? "কিস্তি (EMI)" : "EMI Plans" },
+        { key: "staffAttendance", label: isBn ? "স্টাফ উপস্থিতি" : "Staff Attendance" },
+        { key: "staffPayroll", label: isBn ? "স্টাফ বেতন (Payroll)" : "Staff Payroll" },
+        { key: "deliveries", label: isBn ? "ডেলিভারি ও কুরিয়ার" : "Deliveries & Courier" },
+        { key: "warrantyClaims", label: isBn ? "ওয়ারেন্টি ও সার্ভিস" : "Warranty & Claims" },
+        { key: "quotations", label: isBn ? "কোটেশন (Quotations)" : "Quotations" },
+        { key: "purchaseOrders", label: isBn ? "পার্চেস অর্ডার" : "Purchase Orders" },
+        { key: "stockMovements", label: isBn ? "স্টক মুভমেন্ট" : "Stock Movements" },
+        { key: "batches", label: isBn ? "ব্যাচ ও এক্সপায়ারি" : "Batches & Expiry" },
+        { key: "recycleBin", label: isBn ? "রিসাইকেল বিন" : "Recycle Bin" },
         { key: "journalEntries", label: isBn ? "জার্নাল এন্ট্রি" : "Journal Entries" }
       ];
 
@@ -48678,6 +48754,8 @@ async function renderReports(container) {
           remoteStats = res.stats;
         }
       }
+
+      const coreGrid = document.getElementById("srvDashCoreGrid");
 
       if (remoteStats) {
         if (dbSizeEl) dbSizeEl.textContent = this.formatBytesCompact(remoteStats.dbSizeBytes);
@@ -48691,9 +48769,17 @@ async function renderReports(container) {
           metaEl.textContent = (isBn ? "সার্ভার আপটাইম: " : "Server uptime: ") + this.formatUptimeCompact(remoteStats.uptimeSeconds);
         }
 
+        const counts = remoteStats.storeCounts || {};
+        if (coreGrid) {
+          coreGrid.innerHTML = coreModules.map(m => `
+            <div class="smp-srv-mod-item">
+              <span style="color:var(--text-muted);">${escapeHtml(m.label)}</span>
+              <span class="smp-srv-mod-item-val">${Number(counts[m.key] || 0).toLocaleString()}</span>
+            </div>
+          `).join("");
+        }
         if (modGrid) {
-          const counts = remoteStats.storeCounts || {};
-          modGrid.innerHTML = coreModules.map(m => `
+          modGrid.innerHTML = allModules.map(m => `
             <div class="smp-srv-mod-item">
               <span style="color:var(--text-muted);">${escapeHtml(m.label)}</span>
               <span class="smp-srv-mod-item-val">${Number(counts[m.key] || 0).toLocaleString()}</span>
@@ -48706,7 +48792,7 @@ async function renderReports(container) {
       // Offline / unauthenticated fallback: compute real local IndexedDB counts (zero mock data)
       const localCounts = {};
       let localTotal = 0;
-      for (const m of coreModules) {
+      for (const m of allModules) {
         try {
           const rows = typeof dbGetAll === "function" ? (await dbGetAll(m.key)) || [] : [];
           localCounts[m.key] = rows.length;
@@ -48724,7 +48810,7 @@ async function renderReports(container) {
       if (engineEl) engineEl.textContent = "IndexedDB";
       if (revEl) revEl.textContent = syncInfo.standaloneOffline ? (isBn ? "অফলাইন" : "Offline") : `L#${localRev}`;
       if (recEl) recEl.textContent = localTotal.toLocaleString();
-      if (tombEl) tombEl.textContent = isBn ? "লোকাল মডিউল সংখ্যা" : "Core local stores";
+      if (tombEl) tombEl.textContent = isBn ? "লোকাল মডিউল সংখ্যা" : "All local stores";
       if (cliEl) cliEl.textContent = "1";
       if (usrEl) usrEl.textContent = isBn ? `${localUsersCount}টি স্টাফ অ্যাকাউন্ট` : `${localUsersCount} staff accounts`;
       if (metaEl) {
@@ -48733,8 +48819,16 @@ async function renderReports(container) {
           : (isBn ? "SQLite তথ্য দেখতে অনলাইন সেশনে লগইন করুন" : "Unlock with online session for SQLite telemetry");
       }
 
+      if (coreGrid) {
+        coreGrid.innerHTML = coreModules.map(m => `
+          <div class="smp-srv-mod-item">
+            <span style="color:var(--text-muted);">${escapeHtml(m.label)}</span>
+            <span class="smp-srv-mod-item-val">${Number(localCounts[m.key] || 0).toLocaleString()}</span>
+          </div>
+        `).join("");
+      }
       if (modGrid) {
-        modGrid.innerHTML = coreModules.map(m => `
+        modGrid.innerHTML = allModules.map(m => `
           <div class="smp-srv-mod-item">
             <span style="color:var(--text-muted);">${escapeHtml(m.label)}</span>
             <span class="smp-srv-mod-item-val">${Number(localCounts[m.key] || 0).toLocaleString()}</span>
@@ -48858,11 +48952,71 @@ async function renderReports(container) {
           }
         } catch {}
 
+        const storeViewRelevanceMap = {
+          dashboard: ["products", "sales", "invoices", "customers", "suppliers", "purchases", "expenses", "income", "bankAccounts", "cashLedger", "staffPayroll"],
+          sales: ["products", "categories", "customers", "bankAccounts", "batches", "sales"],
+          pos: ["products", "categories", "customers", "bankAccounts", "batches", "sales"],
+          products: ["products", "categories", "units", "batches"],
+          stock_history: ["products", "stockMovements", "purchases", "sales"],
+          purchases: ["purchases", "suppliers", "products", "bankAccounts"],
+          purchase_returns: ["purchases", "purchaseReturns", "suppliers"],
+          sales_returns: ["sales", "invoices", "salesReturns", "customers"],
+          customers: ["customers", "customerPayments", "invoices", "sales"],
+          suppliers: ["suppliers", "supplierPayments", "purchases"],
+          due: ["customers", "customerPayments", "suppliers", "supplierPayments", "invoices", "sales"],
+          cash_closing: ["sales", "invoices", "expenses", "income", "customerPayments", "supplierPayments", "bankAccounts"],
+          cash_ledger: ["sales", "expenses", "income", "customerPayments", "supplierPayments", "bankAccounts"],
+          cash_book: ["sales", "expenses", "income", "customerPayments", "supplierPayments", "bankAccounts"],
+          bank_ledger: ["bankAccounts", "expenses", "income", "customerPayments", "supplierPayments"],
+          banking: ["bankAccounts", "expenses", "income", "customerPayments", "supplierPayments"],
+          reports: ["sales", "invoices", "purchases", "expenses", "income", "customers", "suppliers", "products"],
+          vat_ledger: ["sales", "invoices", "purchases"],
+          inventory_valuation: ["products", "categories", "batches"],
+          expiry: ["products", "batches"],
+          expenses: ["expenses", "bankAccounts"],
+          income: ["income", "bankAccounts"],
+          invoices: ["invoices", "sales", "customers"],
+          capital: ["bankAccounts", "journalEntries"],
+          batches: ["batches", "products"],
+          recurring_transactions: ["recurring"],
+          recurring: ["recurring"],
+          categories: ["categories"],
+          units: ["units"],
+          barcode: ["products"],
+          recycle_bin: ["recycleBin"],
+          staff_payroll: ["staffAttendance", "staffPayroll", "staffLoans", "staffLeaves", "users"],
+          deliveries: ["deliveries", "invoices"],
+          quotations: ["quotations", "products", "customers"],
+          purchase_orders: ["purchaseOrders", "products", "suppliers"],
+          stock_audit: ["products", "batches"],
+          emi_ledger: ["emiPlans", "customers"],
+          warranty_center: ["warrantyClaims", "products", "customers"],
+          warranty_lookup: ["warrantyClaims", "products", "customers"],
+          damage_register: ["products", "batches"],
+          damage_writeoff: ["products", "batches"],
+          cheque_register: ["cheques", "bankAccounts"],
+          smart_reorder: ["products", "purchases", "sales"],
+          loyalty_center: ["customers", "sales", "invoices"],
+          loyalty_credit: ["customers", "sales", "invoices"],
+          fixed_assets: ["fixedAssets"],
+          settings: ["settings"],
+          security: ["users"]
+        };
+
+        const curView = this.currentView || "dashboard";
+        const currentRelevant = storeViewRelevanceMap[curView] || [];
+        const isCurrentViewAffected = stores.length === 0 || stores.some(s => currentRelevant.includes(s));
+        if (!isCurrentViewAffected) {
+          // Changed records do not affect currently displayed screen; avoid redrawing
+          return;
+        }
+
         const globalModal = document.getElementById("globalModal");
         const confirmOverlay = document.getElementById("confirmModalOverlay");
         const modalOpen = Boolean(
           (globalModal && globalModal.classList.contains("active")) ||
-          (confirmOverlay && confirmOverlay.classList.contains("active"))
+          (confirmOverlay && confirmOverlay.classList.contains("active")) ||
+          document.querySelector(".modal.active, .modal.show, [role='dialog'].active")
         );
 
         const activeEl = document.activeElement;
@@ -48874,15 +49028,26 @@ async function renderReports(container) {
           (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT")
         );
 
-        const activePosCart = this.currentView === "sales" && Array.isArray(this.cart) && this.cart.length > 0;
+        const activePosCart = (curView === "sales" || curView === "pos") && Array.isArray(this.cart) && this.cart.length > 0;
 
         if (modalOpen || typingInView || activePosCart) {
           this._pendingLiveRefresh = true;
+          if (activeEl && !activeEl._pendingRefreshBound) {
+            activeEl._pendingRefreshBound = true;
+            activeEl.addEventListener("blur", () => {
+              if (this._pendingLiveRefresh && !this.isLocked && this.currentUser) {
+                this._pendingLiveRefresh = false;
+                setTimeout(() => {
+                  void this.navigate(this.currentView || "dashboard", false, false, { silent: true });
+                }, 120);
+              }
+            }, { once: true });
+          }
           return;
         }
 
         this._pendingLiveRefresh = false;
-        await this.navigate(this.currentView || "dashboard", false);
+        await this.navigate(curView, false, false, { silent: true });
       } catch (err) {
         console.warn("Live UI sync refresh warning:", err);
       }

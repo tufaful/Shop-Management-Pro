@@ -17,6 +17,7 @@ data/
 
 # AI Studio & IDE/OS metadata
 .aistudio/
+public/assets/aistudio/
 .vscode/
 .idea/
 .DS_Store

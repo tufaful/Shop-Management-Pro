@@ -1,0 +1,88 @@
+name: Build Android APK (Capacitor)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle Packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('capacitor.config.json', 'package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Build Web Bundle & Prepare www Directory
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+          rm -rf www
+          mkdir -p www
+          cp -r dist/. www/
+          cp -f favicon.ico www/
+
+      - name: Install Capacitor & Generate Android Project
+        run: |
+          npm install --no-save --legacy-peer-deps @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Android Permissions (Camera & Self-Hosted LAN Sync)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            if (!xml.includes("android.permission.CAMERA")) {
+              xml = xml.replace(
+                "<uses-permission android:name=\"android.permission.INTERNET\" />",
+                "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />"
+              );
+            }
+            if (!xml.includes("android:usesCleartextTraffic=\"true\"")) {
+              xml = xml.replace(
+                "<application",
+                "<application\n        android:usesCleartextTraffic=\"true\""
+              );
+            }
+            fs.writeFileSync(p, xml);
+          '
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shop_Management_Pro_APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

@@ -8552,6 +8552,9 @@ body {
             if (window.AccountingEngine && !window.AccountingEngine._suppressHooks) {
               await window.AccountingEngine.onTransactionCommitted(bufferedWrites);
             }
+            if (window.CloudSqlSync && !window.CloudSqlSync._suppressSync && Array.isArray(bufferedWrites) && bufferedWrites.length) {
+              window.CloudSqlSync.onTransactionCommitted(bufferedWrites);
+            }
             if (window.AppStoreCache) {
               for (const s of storeList) window.AppStoreCache.invalidate(s);
             }
@@ -8662,6 +8665,9 @@ body {
             if (window.AccountingEngine && !window.AccountingEngine._suppressHooks) {
               await window.AccountingEngine.onTransactionCommitted(stagedFallbackOps);
             }
+            if (window.CloudSqlSync && !window.CloudSqlSync._suppressSync && Array.isArray(stagedFallbackOps) && stagedFallbackOps.length) {
+              window.CloudSqlSync.onTransactionCommitted(stagedFallbackOps);
+            }
             if (window.AppStoreCache) {
               for (const s of storeList) window.AppStoreCache.invalidate(s);
             }
@@ -8764,6 +8770,9 @@ body {
         }
       }
       await autoLogStoreMutation(store, "put", item, wasExistingInStore);
+      if (window.CloudSqlSync && !window.CloudSqlSync._suppressSync) {
+        window.CloudSqlSync.onRecordPut(store, item);
+      }
     };
 
     if (isFallbackStorage) {
@@ -8832,6 +8841,9 @@ body {
         }
       }
       await autoLogStoreMutation(store, "delete", deletedRecord, true);
+      if (window.CloudSqlSync && !window.CloudSqlSync._suppressSync) {
+        window.CloudSqlSync.onRecordDelete(store, key);
+      }
     };
 
     if (isFallbackStorage) {
@@ -8876,17 +8888,30 @@ body {
     }
 
     if (isFallbackStorage) {
+      if (window.CloudSqlSync && !window.CloudSqlSync._suppressSync) {
+        window.CloudSqlSync.onStoreClear(store);
+      }
       return Promise.resolve(true);
     }
 
     try {
       const db = await ensureStoreExists(store);
-      if (!db || isFallbackStorage || !db.objectStoreNames || !db.objectStoreNames.contains(store)) return true;
+      if (!db || isFallbackStorage || !db.objectStoreNames || !db.objectStoreNames.contains(store)) {
+        if (window.CloudSqlSync && !window.CloudSqlSync._suppressSync) {
+          window.CloudSqlSync.onStoreClear(store);
+        }
+        return true;
+      }
       return new Promise((resolve) => {
         try {
           const tx = db.transaction(store, "readwrite");
           const req = tx.objectStore(store).clear();
-          req.onsuccess = () => resolve(true);
+          req.onsuccess = () => {
+            if (window.CloudSqlSync && !window.CloudSqlSync._suppressSync) {
+              window.CloudSqlSync.onStoreClear(store);
+            }
+            resolve(true);
+          };
           req.onerror = () => resolve(false);
         } catch (err) {
           resolve(false);
@@ -25163,6 +25188,25 @@ async function renderReports(container) {
                 </div>
               </div>
             </div>
+
+            <!-- Optional Self-Hosted Server URL (for Android APK / Multi-Device LAN SQLite Sync) -->
+            <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:14px; padding:18px; margin-bottom:18px;">
+              <h3 style="font-size:15px; font-weight:800; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-top:0; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--primary);">
+                <span>🖥️</span> <span>${_txt("Self-Hosted Server URL (Optional APK / LAN SQLite Sync)", "সেলফ-হোস্টেড সার্ভার URL (ঐচ্ছিক APK / LAN SQLite সিঙ্ক)")}</span>
+              </h3>
+              <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px 0; line-height:1.5;">
+                ${_txt("Leave blank to run 100% standalone offline using device IndexedDB. On Android APK or external browsers, enter your self-hosted shop server address (e.g. http://192.168.1.50:3000 or https://shop.example.com) to sync with your SQLite database.", "খালি রাখলে অ্যাপটি সম্পূর্ণ অফলাইনে আপনার ডিভাইসের IndexedDB ডাটাবেজে চলবে। Android APK বা অন্য ডিভাইস থেকে আপনার নিজস্ব সার্ভারের SQLite ডাটাবেজের সাথে সিঙ্ক করতে এখানে সার্ভারের ঠিকানা দিন (যেমন: http://192.168.1.50:3000 অথবা https://shop.example.com)।")}
+              </p>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <input type="url" id="settingServerUrl" class="form-control" style="flex:1; min-width:240px;" value="${escapeHtml(window.SelfHostedSync?.getServerUrl?.() || '')}" placeholder="http://192.168.1.50:3000" />
+                <button type="button" class="btn btn-sm btn-primary" style="font-weight:700; height:40px; padding:0 16px;" onclick="App.saveServerSyncUrl()">
+                  🔗 ${_txt("Test & Connect", "টেস্ট ও সংযুক্ত করুন")}
+                </button>
+                <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; height:40px; padding:0 14px;" onclick="App.clearServerSyncUrl()">
+                  📴 ${_txt("Use Offline Only", "অফলাইন মোড ব্যবহার করুন")}
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- PANEL 6: THEME, FONT & DISPLAY -->
@@ -31169,8 +31213,20 @@ async function renderReports(container) {
     // Ensure default users exist in IndexedDB & auto-sync new permission keys
     async ensureDefaultUsers(options = {}) {
       try {
+        if (window.SelfHostedSync && typeof window.SelfHostedSync.fetchLockScreenDirectory === "function") {
+          await window.SelfHostedSync.fetchLockScreenDirectory();
+        }
         let users = await dbGetAll("users");
         if (!users || users.length === 0) {
+          // If first-run setup is in-progress / required, do NOT auto-seed dummy users!
+          if (options && options.skipAutoLock) {
+            return;
+          }
+          const setupCompleted = localStorage.getItem("smp_setup_completed") === "true";
+          if (!setupCompleted) {
+            return;
+          }
+          // Disaster fallback only if setup was marked complete but users store is empty
           const ownerUser = {
             id: "usr_owner_root",
             username: "admin",
@@ -31178,30 +31234,15 @@ async function renderReports(container) {
             role: "owner",
             passwordHash: this.hashString("admin"),
             twoFactorSecret: this.generate2FASecret(),
-            twoFactorEnabled: true,
+            twoFactorEnabled: false,
             status: "active",
             permissions: Object.assign({}, this.DEFAULT_ROLE_PERMS.owner),
             createdAt: new Date().toISOString(),
             lastLogin: new Date().toISOString()
           };
 
-          const cashierUser = {
-            id: "usr_cashier_1",
-            username: "cashier",
-            name: "ক্যাশিয়ার (Staff)",
-            role: "cashier",
-            passwordHash: this.hashString("123456"),
-            twoFactorSecret: this.generate2FASecret(),
-            twoFactorEnabled: true,
-            status: "active",
-            permissions: Object.assign({}, this.DEFAULT_ROLE_PERMS.cashier),
-            createdAt: new Date().toISOString(),
-            lastLogin: null
-          };
-
           await dbPut("users", ownerUser);
-          await dbPut("users", cashierUser);
-          users = [ownerUser, cashierUser];
+          users = [ownerUser];
         } else {
           // Seed default admin password only if missing — never overwrite user-configured PIN/Password
           const adminUser = users.find(u => u.username === "admin" || u.role === "owner");
@@ -32559,6 +32600,18 @@ async function renderReports(container) {
       }
 
       await dbPut("users", userObj);
+      if (window.SelfHostedSync && typeof window.SelfHostedSync.syncAccountCredential === "function") {
+        await window.SelfHostedSync.syncAccountCredential({
+          userId: userObj.id,
+          username: userObj.username,
+          name: userObj.name,
+          role: userObj.role,
+          status: userObj.status,
+          newCredential: (password && password.trim()) ? password.trim() : (!userId ? "123456" : undefined),
+          totpSecret: userObj.twoFactorSecret || null,
+          twoFactorEnabled: userObj.twoFactorEnabled !== false && Boolean(userObj.twoFactorSecret)
+        });
+      }
       if (this.currentUser && String(this.currentUser.id) === String(userObj.id)) {
         this.currentUser = userObj;
       }
@@ -33381,6 +33434,18 @@ async function renderReports(container) {
       if (typeof this.syncUserCredentialToSecuritySettings === "function") {
         await this.syncUserCredentialToSecuritySettings(this.currentUser, nw);
       }
+      if (window.SelfHostedSync && typeof window.SelfHostedSync.syncAccountCredential === "function") {
+        await window.SelfHostedSync.syncAccountCredential({
+          userId: this.currentUser.id,
+          username: this.currentUser.username,
+          name: this.currentUser.name,
+          role: this.currentUser.role,
+          status: this.currentUser.status,
+          newCredential: nw,
+          totpSecret: this.currentUser.twoFactorSecret || null,
+          twoFactorEnabled: this.currentUser.twoFactorEnabled !== false && Boolean(this.currentUser.twoFactorSecret)
+        });
+      }
       this.closeModal();
       (this.showToast || window.showToast || showToast)(isBn ? "পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে ✅" : "Password updated successfully ✅");
       this.logActivity("security", "CHANGE_PASSWORD",
@@ -33602,6 +33667,18 @@ async function renderReports(container) {
       if (typeof this.syncUserCredentialToSecuritySettings === "function") {
         await this.syncUserCredentialToSecuritySettings(owner, newPass);
       }
+      if (window.SelfHostedSync && typeof window.SelfHostedSync.syncAccountCredential === "function") {
+        await window.SelfHostedSync.syncAccountCredential({
+          userId: owner.id,
+          username: owner.username,
+          name: owner.name,
+          role: owner.role,
+          status: owner.status,
+          newCredential: newPass,
+          totpSecret: owner.twoFactorSecret || null,
+          twoFactorEnabled: false
+        });
+      }
 
       this.currentUser = owner;
       localStorage.setItem("smp_current_user_id", owner.id);
@@ -33722,6 +33799,18 @@ async function renderReports(container) {
       await dbPut("users", user);
       if (typeof this.syncUserCredentialToSecuritySettings === "function") {
         await this.syncUserCredentialToSecuritySettings(user, newPass);
+      }
+      if (window.SelfHostedSync && typeof window.SelfHostedSync.syncAccountCredential === "function") {
+        await window.SelfHostedSync.syncAccountCredential({
+          userId: user.id,
+          username: user.username,
+          name: user.name,
+          role: user.role,
+          status: user.status,
+          newCredential: newPass,
+          totpSecret: user.twoFactorSecret || null,
+          twoFactorEnabled: user.twoFactorEnabled !== false && Boolean(user.twoFactorSecret)
+        });
       }
       this.closeModal();
       (this.showToast || window.showToast || showToast)(isBn ? "পাসওয়ার্ড সফলভাবে রিসেট হয়েছে ✅" : "Password reset successfully ✅");
@@ -33859,8 +33948,24 @@ async function renderReports(container) {
 
       const isPass = await this._verifyActorCredential(u, val);
       const is2FA = Boolean(val && u.twoFactorSecret && this.verifyTOTPCode(u.twoFactorSecret, val));
+      const localOk = Boolean(isPass || is2FA);
 
-      if (isPass || is2FA) {
+      let serverResult = { verified: localOk, offlineFallback: true };
+      if (window.SelfHostedSync && typeof window.SelfHostedSync.authenticateLogin === "function") {
+        serverResult = await window.SelfHostedSync.authenticateLogin({
+          userId: u.id,
+          username: u.username,
+          credential: val,
+          localVerified: localOk,
+          localUser: u
+        });
+      }
+
+      const authorized = serverResult.verified || (serverResult.offlineFallback && localOk);
+      if (authorized) {
+        if (!serverResult.offlineFallback && serverResult.verified && !isPass && !is2FA && val) {
+          u.passwordHash = this.hashString(val);
+        }
         this.currentUser = u;
         u.lastLogin = new Date().toISOString();
         await dbPut("users", u);
@@ -34209,8 +34314,24 @@ async function renderReports(container) {
         ? this.isUser2FAActive(u)
         : Boolean(u.twoFactorEnabled !== false && u.twoFactorSecret);
       const is2FA = Boolean(val && userHas2FA && this.verifyTOTPCode(u.twoFactorSecret, val));
+      const localOk = Boolean(isPass || isPbkdf2Match || is2FA);
 
-      if (isPass || isPbkdf2Match || is2FA) {
+      let serverResult = { verified: localOk, offlineFallback: true };
+      if (window.SelfHostedSync && typeof window.SelfHostedSync.authenticateLogin === "function") {
+        serverResult = await window.SelfHostedSync.authenticateLogin({
+          userId: u.id,
+          username: u.username,
+          credential: val,
+          localVerified: localOk,
+          localUser: u
+        });
+      }
+
+      const authorized = serverResult.verified || (serverResult.offlineFallback && localOk);
+      if (authorized) {
+        if (!serverResult.offlineFallback && serverResult.verified && !isPass && !is2FA && val) {
+          u.passwordHash = this.hashString(val);
+        }
         this.currentUser = u;
         u.lastLogin = new Date().toISOString();
         await dbPut("users", u);
@@ -34259,6 +34380,10 @@ async function renderReports(container) {
     async logoutAndLock() {
       const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
       this.closeMobileHeaderMenu();
+
+      if (window.SelfHostedSync && typeof window.SelfHostedSync.logout === "function") {
+        await window.SelfHostedSync.logout();
+      }
 
       const userName = this.currentUser?.name || (isBn ? "ব্যবহারকারী" : "User");
       this.currentUser = null;
@@ -34741,7 +34866,17 @@ async function renderReports(container) {
       }
       if (statusEl) {
         const isOnline = navigator.onLine;
-        statusEl.innerHTML = `<span class="status-dot ${isOnline ? 'online' : 'offline'}"></span> ${isOnline ? (isBn ? 'অনলাইন সিঙ্ক' : 'Online Sync') : (isBn ? 'অফলাইন মোড' : 'Offline Mode')}`;
+        const isStandalone = window.SelfHostedSync && typeof window.SelfHostedSync.isStandaloneOffline === "function" && window.SelfHostedSync.isStandaloneOffline();
+        const hasServerUrl = window.SelfHostedSync && typeof window.SelfHostedSync.getServerUrl === "function" && Boolean(window.SelfHostedSync.getServerUrl());
+        
+        let connected = isOnline;
+        if (hasServerUrl && window.SelfHostedSync && typeof window.SelfHostedSync.isAuthenticated === "function") {
+          connected = isOnline && window.SelfHostedSync.isAuthenticated();
+        } else if (isStandalone) {
+          connected = false;
+        }
+
+        statusEl.innerHTML = `<span class="status-dot ${connected ? 'online' : 'offline'}"></span> ${connected ? (isBn ? 'অনলাইন সিঙ্ক' : 'Online Sync') : (isBn ? 'অফলাইন মোড' : 'Offline Mode')}`;
       }
 
       // Explicitly update all popover text items
@@ -35421,10 +35556,18 @@ async function renderReports(container) {
 
     async shouldShowFirstRunSetup(hadSavedSettings = false, rawShopName = "") {
       try {
+        if (localStorage.getItem("smp_force_setup") === "true") return true;
         if (localStorage.getItem("smp_setup_completed") === "true") return false;
         if (this.settings && this.settings.setupCompleted === true) {
           localStorage.setItem("smp_setup_completed", "true");
           return false;
+        }
+        if (window.SelfHostedSync && typeof window.SelfHostedSync.fetchLockScreenDirectory === "function") {
+          const remoteUsers = await window.SelfHostedSync.fetchLockScreenDirectory();
+          if (Array.isArray(remoteUsers) && remoteUsers.length > 0) {
+            localStorage.setItem("smp_setup_completed", "true");
+            return false;
+          }
         }
         const defaultNames = new Set([
           "",
@@ -35500,15 +35643,15 @@ async function renderReports(container) {
         businessType: "grocery",
         ownerName: "",
         username: "admin",
-        authMode: "pin",
+        authMode: "password",
         pinLength: 4,
-        securityType: "pin4",
+        securityType: "password",
         pin: "",
         confirmPin: "",
         password: "",
         confirmPassword: "",
         showPin: false,
-        twoFactorEnabled: true,
+        twoFactorEnabled: false,
         twoFactorSecret: setup2FASecret,
         twoFactorOtp: "",
         twoFactorVerified: false,
@@ -35538,15 +35681,56 @@ async function renderReports(container) {
       const isBn = d.lang === "bn";
       const next = Math.max(1, Math.min(4, Number(targetStep) || 1));
       d.errorMsg = "";
-      if (next > d.step && d.step === 2 && !String(d.shopName || "").trim()) {
-        d.errorMsg = isBn
-          ? "দোকানের নাম লিখুন অথবা চাইলে নিচে থেকে 'এখন স্কিপ করুন' বাটনে ক্লিক করুন।"
-          : "Please enter your shop name, or click 'Skip for now' below.";
-        this.renderFirstRunSetup();
-        const inp = document.getElementById("setupShopNameInput");
-        if (inp) inp.focus();
-        return;
+
+      // Step 1: Owner Admin & Security credential validation
+      if (d.step === 1 && next > 1) {
+        const isPasswordMode = d.authMode === "password" || d.securityType === "password";
+        if (isPasswordMode) {
+          const pass = String(d.password || "").trim();
+          const confirm = String(d.confirmPassword || "").trim();
+          if (pass.length < 4) {
+            d.errorMsg = isBn
+              ? "মালিকের অ্যাকাউন্টের পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।"
+              : "Owner account password must be at least 4 characters long.";
+            this.renderFirstRunSetup();
+            const inp = document.getElementById("setupPasswordInput");
+            if (inp) inp.focus();
+            return;
+          }
+          if (pass !== confirm) {
+            d.errorMsg = isBn
+              ? "দুটি পাসওয়ার্ড মেলেনি। অনুগ্রহ করে নিশ্চিতকরণ পাসওয়ার্ড যাচাই করুন।"
+              : "Password and Confirm Password do not match.";
+            this.renderFirstRunSetup();
+            const inp = document.getElementById("setupConfirmPasswordInput");
+            if (inp) inp.focus();
+            return;
+          }
+        } else {
+          const expectedLen = d.pinLength === 6 ? 6 : 4;
+          const pin = String(d.pin || "").trim();
+          const confirm = String(d.confirmPin || "").trim();
+          if (!/^\d+$/.test(pin) || pin.length !== expectedLen) {
+            d.errorMsg = isBn
+              ? `মালিকের অ্যাকাউন্টের জন্য ঠিক ${expectedLen} ডিজিটের সংখ্যা দিয়ে PIN দিন।`
+              : `Please enter an exact ${expectedLen}-digit numeric PIN for the owner account.`;
+            this.renderFirstRunSetup();
+            const inp = document.getElementById("setupPinInput");
+            if (inp) inp.focus();
+            return;
+          }
+          if (pin !== confirm) {
+            d.errorMsg = isBn
+              ? "দুটি PIN মেলেনি। অনুগ্রহ করে নিশ্চিতকরণ PIN যাচাই করুন।"
+              : "PIN and Confirm PIN do not match.";
+            this.renderFirstRunSetup();
+            const inp = document.getElementById("setupConfirmPinInput");
+            if (inp) inp.focus();
+            return;
+          }
+        }
       }
+
       d.step = next;
       this.renderFirstRunSetup();
       const body = document.querySelector("#firstRunSetupOverlay .setup-body");
@@ -35826,30 +36010,126 @@ async function renderReports(container) {
     async skipFirstRunSetup() {
       const d = this._setupDraft || {};
       const isBn = (d.lang || this.currentLang || "en") === "bn";
+
+      // Disallow skip on Step 1 (Owner credentials MUST be set)
+      if (d.step === 1) {
+        this.setSetupStep(2);
+        return;
+      }
+
+      const isPasswordMode = d.authMode === "password" || d.securityType === "password";
+      let cleanCredential = isPasswordMode ? String(d.password || "").trim() : String(d.pin || "").trim();
+      let securityType = isPasswordMode ? "password" : (d.pinLength === 6 ? "pin6" : "pin4");
+      if (!cleanCredential) {
+        d.step = 1;
+        d.errorMsg = isBn ? "মালিকের পাসওয়ার্ড নির্ধারণ করা আবশ্যক।" : "Owner password is required.";
+        this.renderFirstRunSetup();
+        return;
+      }
+
+      const finalOwnerName = String(d.ownerName || "").trim() || (isBn ? "দোকানের মালিক" : "Store Owner");
+      const finalUsername = String(d.username || "admin").trim().toLowerCase().replace(/\s+/g, "") || "admin";
+      const want2FA = d.twoFactorEnabled !== false && Boolean(d.twoFactorSecret);
+
       try {
         await this.seedDefaultCategories(true);
         await this.seedDefaultUnits(true);
+
+        const pinSalt = typeof generateSalt === "function"
+          ? generateSalt()
+          : (Math.random().toString(36).slice(2) + Date.now().toString(36));
+        const hashedPin = typeof hashPin === "function"
+          ? await hashPin(cleanCredential, pinSalt)
+          : "";
+
         this.settings = Object.assign(this.settings || {}, {
+          shopName: isBn ? "আমার দোকান" : "My Store",
+          currency: d.currency || "৳",
+          currencySymbol: d.currency || "৳",
+          accentTheme: d.accentTheme || "blue",
+          businessType: d.businessType || "grocery",
+          securityType: securityType,
+          hashedPin: hashedPin || undefined,
+          pinSalt: pinSalt || undefined,
+          masterRecoveryKey: d.masterRecoveryKey || this.settings?.masterRecoveryKey || "",
           setupCompleted: true,
-          accentTheme: d.accentTheme || this.settings?.accentTheme || "blue"
+          setupCompletedAt: new Date().toISOString()
         });
         await dbPut("settings", { id: "app_settings", ...this.settings });
-        localStorage.setItem("smp_setup_completed", "true");
-        await this.ensureDefaultUsers({ skipAutoLock: true });
-        this.currentUser = null;
-        localStorage.removeItem("smp_current_user_id");
-        localStorage.removeItem("smp_active_user_id");
+
+        try {
+          localStorage.setItem("smp_setup_completed", "true");
+          localStorage.setItem("smp_theme", d.theme || "light");
+          localStorage.setItem("smp_accent_theme", d.accentTheme || "blue");
+          localStorage.setItem("smp_lang", d.lang || "en");
+          localStorage.setItem("smp_securityType", securityType);
+          if (hashedPin) {
+            localStorage.setItem("smp_hashedPin", hashedPin);
+            localStorage.setItem("smp_pinSalt", pinSalt);
+          }
+          localStorage.removeItem("smp_pinCode");
+          if (this.settings.masterRecoveryKey) {
+            localStorage.setItem("smp_masterRecoveryKey", this.settings.masterRecoveryKey);
+          }
+        } catch (e) {}
+
+        // Seed ONLY Owner account into IndexedDB (NO dummy cashier)
+        let ownerUser = {
+          id: "usr_owner_root",
+          username: finalUsername,
+          name: finalOwnerName,
+          role: "owner",
+          passwordHash: this.hashString(cleanCredential),
+          twoFactorSecret: want2FA ? d.twoFactorSecret : "",
+          twoFactorEnabled: want2FA,
+          twoFactorUpdatedAt: new Date().toISOString(),
+          status: "active",
+          permissions: Object.assign({}, this.DEFAULT_ROLE_PERMS.owner),
+          hasCustomPassword: true,
+          createdAt: new Date().toISOString(),
+          lastLogin: new Date().toISOString()
+        };
+        await dbPut("users", ownerUser);
+        this.currentUser = ownerUser;
+        this.isLocked = false;
+        try {
+          localStorage.setItem("smp_active_user_id", ownerUser.id);
+          localStorage.setItem("smp_current_user_id", ownerUser.id);
+          localStorage.removeItem("smp_app_is_locked");
+        } catch (e) {}
+
+        // Register ONLY Owner on self-hosted SQLite server
+        if (window.SelfHostedSync && typeof window.SelfHostedSync.claimFirstRunSetup === "function") {
+          await window.SelfHostedSync.claimFirstRunSetup({
+            owner: {
+              userId: ownerUser.id,
+              username: finalUsername,
+              name: finalOwnerName,
+              role: "owner",
+              credential: cleanCredential,
+              totpSecret: want2FA ? d.twoFactorSecret : undefined,
+              twoFactorEnabled: want2FA
+            },
+            additionalUsers: []
+          });
+        }
+
+        this.setTheme(d.theme || "light");
+        if (typeof this.applyAccentTheme === "function") {
+          this.applyAccentTheme(d.accentTheme || "blue", { persistLocal: true });
+        }
+        if (typeof this.setLanguage === "function") {
+          this.setLanguage(d.lang || "en");
+        }
         this.updateHeaderUI();
         this.closeFirstRunSetup();
-        const vc = document.getElementById("viewContainer");
-        if (vc) vc.innerHTML = "";
-        await this.lockAppNow();
+        await this.navigate("dashboard", false);
         showToast(
           isBn
-            ? "সেটআপ স্কিপ করা হয়েছে। প্রবেশ করতে লগইন করুন (ডিফল্ট অ্যাডমিন পাসওয়ার্ড: admin — পরে সিকিউরিটি থেকে পরিবর্তন করুন)।"
-            : "Setup skipped. Please sign in to continue (default admin password: admin — update it in Security).",
-          "info",
-          5000
+            ? "সেটআপ সম্পন্ন হয়েছে! মালিকের অ্যাকাউন্ট প্রস্তুত।"
+            : "Setup complete! Owner account is ready.",
+          "success",
+          4000
         );
       } catch (err) {
         console.error("Skip setup error:", err);
@@ -35982,33 +36262,58 @@ async function renderReports(container) {
         // 2. Update Owner/Admin Profile + Credential Hash + Verified 2FA Secret in IndexedDB users store
         try {
           const users = await dbGetAll("users");
-          const owner = (users || []).find(u => u.id === "usr_owner_root" || u.role === "owner" || u.username === "admin");
-          if (owner) {
-            owner.name = finalOwnerName;
-            owner.username = finalUsername;
-            owner.passwordHash = this.hashString(cleanCredential);
-            owner.twoFactorSecret = want2FA ? d.twoFactorSecret : "";
-            owner.twoFactorEnabled = want2FA;
-            owner.twoFactorUpdatedAt = new Date().toISOString();
-            owner.hasCustomPassword = true;
-            owner.lastLogin = new Date().toISOString();
-            await dbPut("users", owner);
-            this.currentUser = owner;
-            this.isLocked = false;
-            try {
-              localStorage.setItem("smp_active_user_id", owner.id);
-              localStorage.setItem("smp_current_user_id", owner.id);
-              localStorage.removeItem("smp_app_is_locked");
-            } catch (e) {}
-            const headerUserName = document.getElementById("headerUserName");
-            if (headerUserName) headerUserName.textContent = owner.name;
+          let owner = (users || []).find(u => u.id === "usr_owner_root" || u.role === "owner" || u.username === "admin" || u.username === finalUsername);
+          if (!owner) {
+            owner = {
+              id: "usr_owner_root",
+              role: "owner",
+              status: "active",
+              permissions: Object.assign({}, this.DEFAULT_ROLE_PERMS.owner),
+              createdAt: new Date().toISOString()
+            };
           }
+          owner.name = finalOwnerName;
+          owner.username = finalUsername;
+          owner.passwordHash = this.hashString(cleanCredential);
+          owner.twoFactorSecret = want2FA ? d.twoFactorSecret : "";
+          owner.twoFactorEnabled = want2FA;
+          owner.twoFactorUpdatedAt = new Date().toISOString();
+          owner.hasCustomPassword = true;
+          owner.lastLogin = new Date().toISOString();
+          await dbPut("users", owner);
+          this.currentUser = owner;
+          this.isLocked = false;
+          try {
+            localStorage.setItem("smp_active_user_id", owner.id);
+            localStorage.setItem("smp_current_user_id", owner.id);
+            localStorage.removeItem("smp_app_is_locked");
+          } catch (e) {}
+          const headerUserName = document.getElementById("headerUserName");
+          if (headerUserName) headerUserName.textContent = owner.name;
         } catch (e) {
           console.warn("Owner profile update warning:", e);
         }
 
         // 3. Seed tailored Categories & Units for chosen Business Type (NO demo products)
         await this.seedBusinessTypeData(d.businessType || "grocery");
+
+        // 3b. Register owner credentials on self-hosted SQLite server when hosted / URL configured
+        if (window.SelfHostedSync && typeof window.SelfHostedSync.claimFirstRunSetup === "function") {
+          const allUsers = await dbGetAll("users").catch(() => []);
+          const ownerRec = (allUsers || []).find(u => u.id === "usr_owner_root" || u.role === "owner" || u.username === finalUsername);
+          await window.SelfHostedSync.claimFirstRunSetup({
+            owner: {
+              userId: ownerRec?.id || "usr_owner_root",
+              username: finalUsername,
+              name: finalOwnerName,
+              role: "owner",
+              credential: cleanCredential,
+              totpSecret: want2FA ? d.twoFactorSecret : undefined,
+              twoFactorEnabled: want2FA
+            },
+            additionalUsers: [] // Fresh install creates only the owner account
+          });
+        }
 
         // 4. Sync full UI and launch Dashboard
         this.setTheme(d.theme || "light");
@@ -36040,13 +36345,13 @@ async function renderReports(container) {
       const d = this._setupDraft;
       const isBn = d.lang === "bn";
       const icon = (name, size = 16) => (typeof window.smpIcon === "function" ? window.smpIcon(name, size) : "");
-      const esc = (v) => (typeof escapeHtml === "function" ? escapeHtml(String(v ?? "")) : String(v ?? "").replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+      const esc = (v) => (typeof escapeHtml === "function" ? escapeHtml(String(v ?? "")) : String(v ?? "").replace(/[&<>"\x27]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "\x27": "&#39;" }[m])));
 
       const steps = [
-        { num: 1, code: isBn ? "০১" : "01", title: isBn ? "ভাষা ও ডিজাইন" : "Language & Theme", desc: isBn ? "ভাষা, মোড ও ব্যাকআপ রিস্টোর" : "Locale, theme & restore" },
-        { num: 2, code: isBn ? "০২" : "02", title: isBn ? "দোকানের তথ্য" : "Store Identity", desc: isBn ? "নাম, ঠিকানা, মুদ্রা ও লোগো" : "Name, address, currency & logo" },
-        { num: 3, code: isBn ? "০৩" : "03", title: isBn ? "ব্যবসার ধরন" : "Business Type", desc: isBn ? "রেডি ক্যাটাগরি ও পরিমাপ একক" : "Tailored categories & units" },
-        { num: 4, code: isBn ? "০৪" : "04", title: isBn ? "অ্যাডমিন ও সিকিউরিটি" : "Admin & Security", desc: isBn ? "PIN/পাসওয়ার্ড ও 2FA সুরক্ষা" : "PIN/Password & 2FA setup" }
+        { num: 1, code: isBn ? "০১" : "01", title: isBn ? "অ্যাডমিন ও সিকিউরিটি" : "Admin & Security", desc: isBn ? "মালিকের অ্যাকাউন্ট ও পাসওয়ার্ড" : "Owner account & password" },
+        { num: 2, code: isBn ? "০২" : "02", title: isBn ? "ভাষা ও ডিজাইন" : "Language & Theme", desc: isBn ? "ভাষা, মোড ও ব্যাকআপ রিস্টোর" : "Locale, theme & restore" },
+        { num: 3, code: isBn ? "০৩" : "03", title: isBn ? "দোকানের তথ্য" : "Store Identity", desc: isBn ? "নাম, ঠিকানা, মুদ্রা ও লোগো" : "Name, address, currency & logo" },
+        { num: 4, code: isBn ? "০৪" : "04", title: isBn ? "ব্যবসার ধরন" : "Business Type", desc: isBn ? "রেডি ক্যাটাগরি ও পরিমাপ একক" : "Tailored categories & units" }
       ];
 
       const presets = this.getSetupBusinessPresets();
@@ -36068,92 +36373,251 @@ async function renderReports(container) {
         ? (isBn ? `${snapSecBase} (2FA বন্ধ)` : `${snapSecBase} (2FA Off)`)
         : (d.twoFactorVerified ? `${snapSecBase} + 2FA ✓` : `${snapSecBase} + 2FA`);
 
-      const checkBadge = (active) => `<span class="setup-choice-check" aria-hidden="true">${active ? icon('check', 11) : ''}</span>`;
+      const checkBadge = (active) => `<span class="setup-choice-check" aria-hidden="true">${active ? icon("check", 11) : ""}</span>`;
 
       let stepBodyHtml = "";
 
       if (d.step === 1) {
+        const qrUser = String(d.username || "admin").trim() || "admin";
+        const qrMarkup = (wantSetup2FA && d.twoFactorSecret && typeof this.renderUserQRCodeSVG === "function")
+          ? this.renderUserQRCodeSVG(d.twoFactorSecret, qrUser)
+          : "";
+
         stepBodyHtml = `
           <div class="setup-step-kicker">${currentStepMeta.code} · ${currentStepMeta.title}</div>
-          <h2 class="setup-heading">${isBn ? "স্বাগতম — আপনার সফটওয়্যার সাজিয়ে নিন" : "Welcome — Personalize Your Workspace"}</h2>
+          <h2 class="setup-heading">${isBn ? "মালিকের অ্যাকাউন্ট ও সিকিউরিটি সেটআপ" : "Owner Account & Security Setup"}</h2>
+          <p class="setup-subheading">${isBn ? "দোকানের ডেটা সুরক্ষিত রাখতে প্রথমে মালিক / প্রধান অ্যাডমিনের অ্যাকাউন্ট ও পাসওয়ার্ড নির্ধারণ করুন। পরবর্তীতে প্রয়োজন অনুযায়ী কর্মী যোগ করতে পারবেন।" : "Set up the primary owner account and password to secure your store data. Staff accounts can be added later on-demand."}</p>
+
+          <div class="setup-pin-grid" style="margin-top:0;">
+            <div class="setup-field" style="margin-bottom:0;">
+              <label for="setupOwnerNameInput">${isBn ? "মালিক / অ্যাডমিনের নাম" : "Owner / Admin Name"}</label>
+              <input type="text" id="setupOwnerNameInput" class="form-control" value="${esc(d.ownerName)}" placeholder="${isBn ? "যেমন: মোঃ তুফায়েল আম্বিয়া" : "e.g. Store Owner"}" oninput="App.updateSetupField('ownerName', this.value)" />
+            </div>
+            <div class="setup-field" style="margin-bottom:0;">
+              <label for="setupUsernameInput">${isBn ? "ইউজারনেম *" : "Username *"}</label>
+              <input type="text" id="setupUsernameInput" class="form-control" value="${esc(d.username)}" placeholder="admin" oninput="App.updateSetupField('username', this.value)" />
+            </div>
+          </div>
+
+          <div class="setup-divider"></div>
+
+          <div class="setup-section" style="margin-bottom:0;">
+            <span class="setup-section-label">${isBn ? "লক ও পাসওয়ার্ডের ধরন" : "Lock Credential Type"}</span>
+            <div class="setup-choice-grid-2">
+              <button type="button" class="setup-choice-btn ${isPasswordMode ? "active" : ""}" onclick="App.setSetupAuthMode('password')">
+                <span class="setup-choice-icon">${icon("key", 16)}</span>
+                <span class="setup-choice-body">
+                  <div class="setup-choice-title">${isBn ? "পাসওয়ার্ড" : "Password"}</div>
+                  <div class="setup-choice-sub">${isBn ? "অক্ষর ও সংখ্যার শক্তিশালী পাসওয়ার্ড" : "Strong alphanumeric password"}</div>
+                </span>
+                ${checkBadge(isPasswordMode)}
+              </button>
+              <button type="button" class="setup-choice-btn ${!isPasswordMode ? "active" : ""}" onclick="App.setSetupAuthMode('pin')">
+                <span class="setup-choice-icon">${icon("lock", 16)}</span>
+                <span class="setup-choice-body">
+                  <div class="setup-choice-title">${isBn ? "PIN লক" : "PIN Lock"}</div>
+                  <div class="setup-choice-sub">${isBn ? "৪ বা ৬ ডিজিটের দ্রুত পিন" : "Quick 4 or 6-digit numeric PIN"}</div>
+                </span>
+                ${checkBadge(!isPasswordMode)}
+              </button>
+            </div>
+          </div>
+
+          ${!isPasswordMode ? `
+            <div class="setup-pin-len-bar">
+              <span class="setup-pin-len-label">${isBn ? "PIN-এর দৈর্ঘ্য নির্বাচন করুন" : "Select PIN length"}</span>
+              <div class="setup-pin-len-seg" role="group" aria-label="PIN Length">
+                <button type="button" class="setup-pin-len-btn ${pinLen === 4 ? "active" : ""}" onclick="App.setSetupPinLength(4)">${isBn ? "৪ ডিজিট" : "4 Digits"}</button>
+                <button type="button" class="setup-pin-len-btn ${pinLen === 6 ? "active" : ""}" onclick="App.setSetupPinLength(6)">${isBn ? "৬ ডিজিট" : "6 Digits"}</button>
+              </div>
+            </div>
+            <div class="setup-pin-grid">
+              <div class="setup-field" style="margin-bottom:0;">
+                <label for="setupPinInput">${isBn ? `${pinLen}-ডিজিট PIN দিন *` : `Enter ${pinLen}-Digit PIN *`}</label>
+                <div class="setup-pin-input-wrap">
+                  <input type="${d.showPin ? "text" : "password"}" id="setupPinInput" class="form-control" inputmode="numeric" maxlength="${pinLen}" autocomplete="new-password" value="${esc(d.pin)}" placeholder="${"•".repeat(pinLen)}" style="padding-right:42px; letter-spacing:0.2em; font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,${pinLen}); App.updateSetupField('pin', this.value)" />
+                  <button type="button" class="setup-pin-eye-btn" onclick="App.toggleSetupPinVisibility()" title="${isBn ? "দেখুন/লুকান" : "Show/Hide"}">${icon(d.showPin ? "eyeOff" : "eye", 16)}</button>
+                </div>
+              </div>
+              <div class="setup-field" style="margin-bottom:0;">
+                <label for="setupConfirmPinInput">${isBn ? "PIN নিশ্চিত করুন *" : "Confirm PIN *"}</label>
+                <input type="${d.showPin ? "text" : "password"}" id="setupConfirmPinInput" class="form-control" inputmode="numeric" maxlength="${pinLen}" autocomplete="new-password" value="${esc(d.confirmPin)}" placeholder="${"•".repeat(pinLen)}" style="letter-spacing:0.2em; font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,${pinLen}); App.updateSetupField('confirmPin', this.value)" />
+              </div>
+            </div>
+          ` : `
+            <div class="setup-pin-grid">
+              <div class="setup-field" style="margin-bottom:0;">
+                <label for="setupPasswordInput">${isBn ? "নতুন পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *" : "New Password (min 4 chars) *"}</label>
+                <div class="setup-pin-input-wrap">
+                  <input type="${d.showPin ? "text" : "password"}" id="setupPasswordInput" class="form-control" autocomplete="new-password" value="${esc(d.password)}" placeholder="${isBn ? "পাসওয়ার্ড লিখুন..." : "Enter password..."}" style="padding-right:42px; font-weight:600;" oninput="App.updateSetupField('password', this.value)" />
+                  <button type="button" class="setup-pin-eye-btn" onclick="App.toggleSetupPinVisibility()" title="${isBn ? "দেখুন/লুকান" : "Show/Hide"}">${icon(d.showPin ? "eyeOff" : "eye", 16)}</button>
+                </div>
+              </div>
+              <div class="setup-field" style="margin-bottom:0;">
+                <label for="setupConfirmPasswordInput">${isBn ? "পাসওয়ার্ড নিশ্চিত করুন *" : "Confirm Password *"}</label>
+                <input type="${d.showPin ? "text" : "password"}" id="setupConfirmPasswordInput" class="form-control" autocomplete="new-password" value="${esc(d.confirmPassword)}" placeholder="${isBn ? "আবার লিখুন..." : "Re-enter password..."}" style="font-weight:600;" oninput="App.updateSetupField('confirmPassword', this.value)" />
+              </div>
+            </div>
+          `}
+
+          <div class="setup-2fa-wrap ${wantSetup2FA && d.twoFactorVerified ? "verified" : ""}">
+            <div class="setup-2fa-toggle-bar">
+              <div class="setup-2fa-toggle-info">
+                <span class="setup-choice-icon" style="width:32px; height:32px; border-radius:9px; color:${wantSetup2FA ? "var(--primary)" : "var(--text-muted)"};">${icon("shield", 16)}</span>
+                <div class="setup-2fa-toggle-meta">
+                  <div class="setup-2fa-head" style="gap:6px;">
+                    <span>${isBn ? "২-ফ্যাক্টর সিকিউরিটি (ঐচ্ছিক)" : "2-Factor Security (Optional)"}</span>
+                  </div>
+                  <div class="setup-2fa-toggle-sub">
+                    ${wantSetup2FA
+                      ? (isBn ? "অফলাইন Authenticator QR ও OTP সুরক্ষা — চাইলে এখন বন্ধ রাখতে পারেন" : "Offline Authenticator QR & OTP protection — toggle off to skip for now")
+                      : (isBn ? "এখন বন্ধ রয়েছে — পরে সেটিংস থেকে চালু করা যাবে" : "Off for now — can be turned on anytime in Settings")}
+                  </div>
+                </div>
+              </div>
+              <div class="setup-2fa-toggle-right">
+                <span class="setup-2fa-toggle-state ${wantSetup2FA ? (d.twoFactorVerified ? "verified" : "on") : ""}">
+                  ${wantSetup2FA
+                    ? (d.twoFactorVerified ? (isBn ? "যাচাইকৃত" : "Verified") : (isBn ? "চালু" : "On"))
+                    : (isBn ? "বন্ধ / স্কিপ" : "Off / Skip")}
+                </span>
+                <button type="button" class="smp-switch" role="switch" aria-checked="${wantSetup2FA ? "true" : "false"}" aria-label="${isBn ? "২-ফ্যাক্টর সিকিউরিটি চালু বা বন্ধ করুন" : "Toggle 2-Factor Security"}" onclick="App.toggleSetup2FA()">
+                  <span class="smp-switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+
+            ${wantSetup2FA ? `
+              <div class="setup-2fa-body">
+                <div class="setup-2fa-qr-wrap" aria-label="2FA Authenticator QR Code">
+                  ${qrMarkup}
+                </div>
+                <div class="setup-2fa-controls">
+                  <div class="setup-2fa-desc" style="margin-top:0;">
+                    ${isBn
+                      ? "Google বা Microsoft Authenticator অ্যাপে QR কোড স্ক্যান করে বা নিচের ম্যানুয়াল বাটন দিয়ে যোগ করে ৬-ডিজিট কোড যাচাই করুন। এটি মূলত পাসওয়ার্ড/PIN রিকভারির জন্য—তবে চাইলে এই কোড দিয়েও সরাসরি লগইন করতে পারবেন।"
+                      : "Scan this QR code or use the manual import buttons below in Google or Microsoft Authenticator, then verify the 6-digit code. Used for password/PIN recovery and optional direct login."}
+                  </div>
+                  ${!d.twoFactorVerified && typeof this.render2FAManualActions === "function"
+                    ? this.render2FAManualActions("setup", "", { align: "left" })
+                    : ""}
+                  ${d.twoFactorVerified ? `
+                    <div class="setup-2fa-verified">
+                      ${icon("checkCircle", 16)}
+                      <span>${isBn ? "২-ফ্যাক্টর সিকিউরিটি সফলভাবে যাচাই ও সংযুক্ত হয়েছে" : "2-Factor Authenticator verified and linked"}</span>
+                    </div>
+                  ` : `
+                    <div class="setup-2fa-verify-row">
+                      <input type="text" id="setup2FAOtpInput" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(d.twoFactorOtp)}" placeholder="000000" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6); App.updateSetup2FAOtp(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); App.verifySetup2FA();}" />
+                      <button type="button" class="btn btn-primary" onclick="App.verifySetup2FA()" style="white-space:nowrap; min-height:44px; border-radius:10px; padding:0 18px;">
+                        ${icon("check", 15)} <span>${isBn ? "কোড যাচাই করুন" : "Verify Code"}</span>
+                      </button>
+                    </div>
+                    ${d.twoFactorError ? `<div id="setup2FAErrorBox" class="setup-inline-error">${icon("alertTriangle", 14)} <span>${esc(d.twoFactorError)}</span></div>` : ""}
+                  `}
+                  <div class="setup-2fa-note">
+                    ${icon("info", 13)} <span>${isBn ? "বিকল্প জরুরি পুনরুদ্ধারের জন্য ডেভেলপার রিকভারি সিস্টেম সক্রিয় রয়েছে।" : "Developer Recovery Rescue remains available as an emergency fallback."}</span>
+                  </div>
+                </div>
+              </div>
+            ` : `
+              <div class="setup-2fa-skipped">
+                <span style="flex-shrink:0; margin-top:2px;">${icon("info", 14)}</span>
+                <span>${isBn
+                  ? "2FA ছাড়াই PIN বা পাসওয়ার্ড দিয়ে সেটআপ সম্পন্ন করা যাবে। পরবর্তীতে Settings → Security অথবা Security & Users প্যানেল থেকে যেকোনো সময় 2FA চালু করতে পারবেন।"
+                  : "You can complete setup with PIN or password only and turn on 2FA anytime from Settings → Security."}</span>
+              </div>
+            `}
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px; margin-top:16px; padding:12px 14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-color); font-size:12.5px; color:var(--text-muted);">
+            <span style="color:var(--primary); flex-shrink:0;">${icon("shield", 15)}</span>
+            <span>${isBn ? "মালিকের পাসওয়ার্ড নির্ধারণ করার পর পরবর্তী ধাপে ভাষা, ডিজাইন ও দোকানের তথ্য সেট করা যাবে বা স্কিপ করা যাবে।" : "After setting your owner password, you can configure language, theme, and store identity or skip remaining steps."}</span>
+          </div>
+
+          ${d.errorMsg && d.errorMsg !== d.twoFactorError ? `<div id="setupStepErrorBox" class="setup-inline-error" style="margin-top:14px;">${icon("alertTriangle", 15)} <span>${esc(d.errorMsg)}</span></div>` : ""}
+        `;
+      } else if (d.step === 2) {
+        stepBodyHtml = `
+          <div class="setup-step-kicker">${currentStepMeta.code} · ${currentStepMeta.title}</div>
+          <h2 class="setup-heading">${isBn ? "আপনার সফটওয়্যার সাজিয়ে নিন" : "Personalize Your Workspace"}</h2>
           <p class="setup-subheading">${isBn ? "পছন্দের ভাষা, লাইট/ডার্ক মোড ও রঙ বেছে নিন। পরিবর্তনগুলো সাথে সাথেই দেখা যাবে।" : "Choose your preferred language, color mode, and accent theme. Changes preview live."}</p>
 
           <div class="setup-section">
             <span class="setup-section-label">${isBn ? "সফটওয়্যারের ভাষা (Language)" : "Interface Language"}</span>
             <div class="setup-choice-grid-2">
-              <button type="button" class="setup-choice-btn ${d.lang !== 'bn' ? 'active' : ''}" onclick="App.setSetupLanguage('en')">
-                <span class="setup-choice-icon">${icon('globe', 17)}</span>
+              <button type="button" class="setup-choice-btn ${d.lang !== "bn" ? "active" : ""}" onclick="App.setSetupLanguage('en')">
+                <span class="setup-choice-icon">${icon("globe", 17)}</span>
                 <span class="setup-choice-body">
                   <div class="setup-choice-title">English</div>
-                  <div class="setup-choice-sub">Clean English SaaS workspace</div>
+                  <div class="setup-choice-sub">International business format</div>
                 </span>
-                ${checkBadge(d.lang !== 'bn')}
+                ${checkBadge(d.lang !== "bn")}
               </button>
-              <button type="button" class="setup-choice-btn ${d.lang === 'bn' ? 'active' : ''}" onclick="App.setSetupLanguage('bn')">
-                <span class="setup-choice-icon">${icon('globe', 17)}</span>
+              <button type="button" class="setup-choice-btn ${d.lang === "bn" ? "active" : ""}" onclick="App.setSetupLanguage('bn')">
+                <span class="setup-choice-icon">${icon("globe", 17)}</span>
                 <span class="setup-choice-body">
                   <div class="setup-choice-title">বাংলা (Bengali)</div>
-                  <div class="setup-choice-sub">সহজ বাংলা ইন্টারফেস ও ইনভয়েস</div>
+                  <div class="setup-choice-sub">সহজ ও সাবলীল বাংলা ইন্টারফেস</div>
                 </span>
-                ${checkBadge(d.lang === 'bn')}
+                ${checkBadge(d.lang === "bn")}
               </button>
             </div>
           </div>
 
           <div class="setup-section">
-            <span class="setup-section-label">${isBn ? "ডিসপ্লে মোড (Light / Dark)" : "Appearance Mode"}</span>
+            <span class="setup-section-label">${isBn ? "ডিসপ্লে মোড (Theme)" : "Appearance Mode"}</span>
             <div class="setup-choice-grid-2">
-              <button type="button" class="setup-choice-btn ${d.theme !== 'dark' ? 'active' : ''}" onclick="App.setSetupTheme('light')">
-                <span class="setup-choice-icon">${icon('sun', 17)}</span>
+              <button type="button" class="setup-choice-btn ${d.theme !== "dark" ? "active" : ""}" onclick="App.setSetupTheme('light')">
+                <span class="setup-choice-icon">${icon("sun", 17)}</span>
                 <span class="setup-choice-body">
                   <div class="setup-choice-title">${isBn ? "লাইট মোড" : "Light Mode"}</div>
-                  <div class="setup-choice-sub">${isBn ? "দিনের আলোয় পরিষ্কার ও উজ্জ্বল" : "Crisp daytime clarity"}</div>
+                  <div class="setup-choice-sub">${isBn ? "দিনের বেলা ব্যবহারের জন্য উজ্জ্বল" : "Clean, high-contrast light mode"}</div>
                 </span>
-                ${checkBadge(d.theme !== 'dark')}
+                ${checkBadge(d.theme !== "dark")}
               </button>
-              <button type="button" class="setup-choice-btn ${d.theme === 'dark' ? 'active' : ''}" onclick="App.setSetupTheme('dark')">
-                <span class="setup-choice-icon">${icon('moon', 17)}</span>
+              <button type="button" class="setup-choice-btn ${d.theme === "dark" ? "active" : ""}" onclick="App.setSetupTheme('dark')">
+                <span class="setup-choice-icon">${icon("moon", 17)}</span>
                 <span class="setup-choice-body">
                   <div class="setup-choice-title">${isBn ? "ডার্ক মোড" : "Dark Mode"}</div>
-                  <div class="setup-choice-sub">${isBn ? "রাতে চোখের আরামের জন্য" : "Low-glare dark workspace"}</div>
+                  <div class="setup-choice-sub">${isBn ? "চোখের প্রশান্তির জন্য আরামদায়ক" : "Easy on the eyes in low light"}</div>
                 </span>
-                ${checkBadge(d.theme === 'dark')}
+                ${checkBadge(d.theme === "dark")}
               </button>
             </div>
           </div>
 
           <div class="setup-section">
-            <span class="setup-section-label">${isBn ? "অ্যাক্সেন্ট কালার থিম" : "Accent Color Theme"}</span>
-            <div class="smp-theme-grid">
-              ${accents.map(t => {
-                const isAct = d.accentTheme === t.id;
+            <span class="setup-section-label">${isBn ? "অ্যাকসেন্ট কালার (Accent Theme)" : "Accent Color Theme"}</span>
+            <div class="setup-accent-grid">
+              ${accents.map(a => {
+                const isAct = d.accentTheme === a.id;
                 return `
-                  <button type="button" class="smp-theme-card ${isAct ? 'active' : ''}" style="--swatch-color:${t.primary};" onclick="App.setSetupAccent('${t.id}')">
-                    <span class="smp-theme-swatch">${isAct ? icon('check', 14) : ''}</span>
-                    <span class="smp-theme-card-info">
-                      <span class="smp-theme-card-name">${isBn ? t.nameBn : t.nameEn}</span>
-                      <span class="smp-theme-card-sub">${isBn ? t.descBn : t.descEn}</span>
-                    </span>
+                  <button type="button" class="setup-accent-card ${isAct ? "active" : ""}" onclick="App.setSetupAccent('${a.id}')" title="${isBn ? a.nameBn : a.nameEn}">
+                    <span class="setup-accent-swatch" style="background:${a.color};"></span>
+                    <span class="setup-accent-name">${isBn ? a.nameBn : a.nameEn}</span>
+                    ${isAct ? `<span class="setup-accent-check">${icon("check", 11)}</span>` : ""}
                   </button>
                 `;
-              }).join('')}
+              }).join("")}
             </div>
           </div>
 
-          <div class="setup-restore-strip">
+          <div class="setup-restore-card">
             <div class="setup-restore-info">
-              <span class="setup-choice-icon" style="color:var(--primary);">${icon('upload', 16)}</span>
+              <span class="setup-choice-icon" style="color:var(--primary);">${icon("downloadCloud", 17)}</span>
               <div>
-                <div class="setup-restore-title">${isBn ? "আগে থেকেই ব্যাকআপ ফাইল আছে?" : "Already have a backup file?"}</div>
-                <div class="setup-restore-sub">${isBn ? "পুরোনো ডিভাইস থেকে এনক্রিপ্টেড ব্যাকআপ রিস্টোর করলে নতুন করে সেটআপ করতে হবে না।" : "Restore an encrypted backup directly and skip manual setup."}</div>
+                <div class="setup-choice-title">${isBn ? "পূর্বের ব্যাকআপ আছে?" : "Have an existing backup?"}</div>
+                <div class="setup-choice-sub">${isBn ? "আগের ব্যাকআপ ফাইল রিস্টোর করলে সকল তথ্য স্বয়ংক্রিয়ভাবে ফিরে আসবে।" : "Restore a JSON backup file to bring back all your data instantly."}</div>
               </div>
             </div>
-            <button type="button" class="btn btn-outline" onclick="App.triggerSetupRestore()" style="white-space:nowrap; min-height:40px; border-radius:10px;">
-              ${icon('cloud', 15)} <span>${isBn ? "ব্যাকআপ রিস্টোর করুন" : "Restore Backup"}</span>
+            <input type="file" id="setupRestoreFileInput" accept=".json" style="display:none;" onchange="App.handleSetupRestoreFile(this)" />
+            <button type="button" class="btn btn-outline" onclick="App.triggerSetupRestore()" style="white-space:nowrap; border-radius:10px;">
+              ${icon("folder", 15)} <span>${isBn ? "ফাইল বেছে নিন" : "Select Backup File"}</span>
             </button>
           </div>
         `;
-      } else if (d.step === 2) {
+      } else if (d.step === 3) {
         const previewName = String(d.shopName || "").trim() || (isBn ? "আপনার দোকানের নাম" : "Your Store Name");
         const previewAddr = String(d.shopAddress || "").trim() || (isBn ? "দোকানের ঠিকানা এখানে দেখাবে" : "Store address appears here");
         const previewPhone = String(d.shopPhone || "").trim() || (isBn ? "০১৭XX-XXXXXX" : "+880 17XX-XXXXXX");
@@ -36167,27 +36631,27 @@ async function renderReports(container) {
           <div class="setup-step2-grid">
             <div>
               <div class="setup-field">
-                <label for="setupShopNameInput">${isBn ? "দোকানের নাম *" : "Shop / Business Name *"}</label>
-                <input type="text" id="setupShopNameInput" class="form-control" value="${esc(d.shopName)}" placeholder="${isBn ? 'যেমন: বিসমিল্লাহ স্টোর / রহিম ট্রেডার্স' : 'e.g. Bismillah General Store'}" oninput="App.updateSetupField('shopName', this.value, true)" />
+                <label for="setupShopNameInput">${isBn ? "দোকানের নাম" : "Shop / Business Name"}</label>
+                <input type="text" id="setupShopNameInput" class="form-control" value="${esc(d.shopName)}" placeholder="${isBn ? "যেমন: বিসমিল্লাহ স্টোর / রহিম ট্রেডার্স" : "e.g. Bismillah General Store"}" oninput="App.updateSetupField('shopName', this.value, true)" />
               </div>
 
               <div class="setup-field">
                 <label for="setupShopPhoneInput">${isBn ? "মোবাইল নম্বর" : "Phone Number"}</label>
-                <input type="tel" id="setupShopPhoneInput" class="form-control" value="${esc(d.shopPhone)}" placeholder="${isBn ? 'যেমন: 01711-000000' : 'e.g. +880 1711-000000'}" oninput="App.updateSetupField('shopPhone', this.value, true)" />
+                <input type="tel" id="setupShopPhoneInput" class="form-control" value="${esc(d.shopPhone)}" placeholder="${isBn ? "যেমন: 01711-000000" : "e.g. +880 1711-000000"}" oninput="App.updateSetupField('shopPhone', this.value, true)" />
               </div>
 
               <div class="setup-field">
                 <label for="setupShopAddrInput">${isBn ? "দোকানের ঠিকানা" : "Shop Address"}</label>
-                <input type="text" id="setupShopAddrInput" class="form-control" value="${esc(d.shopAddress)}" placeholder="${isBn ? 'যেমন: মেইন রোড, মিরপুর-১০, ঢাকা' : 'e.g. Main Market Road, Dhaka'}" oninput="App.updateSetupField('shopAddress', this.value, true)" />
+                <input type="text" id="setupShopAddrInput" class="form-control" value="${esc(d.shopAddress)}" placeholder="${isBn ? "যেমন: মেইন রোড, মিরপুর-১০, ঢাকা" : "e.g. Main Market Road, Dhaka"}" oninput="App.updateSetupField('shopAddress', this.value, true)" />
               </div>
 
               <div class="setup-field">
                 <label>${isBn ? "মুদ্রা প্রতীক (Currency)" : "Currency Symbol"}</label>
                 <div class="setup-currency-row">
                   ${currencies.map(c => `
-                    <button type="button" class="setup-currency-btn ${d.currency === c ? 'active' : ''}" onclick="App.setSetupCurrency('${c}')">${c}</button>
-                  `).join('')}
-                  <input type="text" class="form-control setup-currency-custom" maxlength="6" value="${esc(d.currency)}" placeholder="${isBn ? 'অন্য' : 'Other'}" oninput="App.updateSetupField('currency', this.value, true)" />
+                    <button type="button" class="setup-currency-btn ${d.currency === c ? "active" : ""}" onclick="App.setSetupCurrency('${c}')">${c}</button>
+                  `).join("")}
+                  <input type="text" class="form-control setup-currency-custom" maxlength="6" value="${esc(d.currency)}" placeholder="${isBn ? "অন্য" : "Other"}" oninput="App.updateSetupField('currency', this.value, true)" />
                 </div>
               </div>
 
@@ -36195,13 +36659,13 @@ async function renderReports(container) {
                 <label>${isBn ? "দোকানের লোগো (ঐচ্ছিক)" : "Store Logo (Optional)"}</label>
                 <div class="setup-logo-row">
                   <div class="setup-logo-thumb">
-                    ${d.shopLogo ? `<img src="${d.shopLogo}" alt="Logo" />` : icon('store', 20)}
+                    ${d.shopLogo ? `<img src="${d.shopLogo}" alt="Logo" />` : icon("store", 20)}
                   </div>
                   <label class="btn btn-outline" style="cursor:pointer; margin:0; min-height:40px; border-radius:10px;">
-                    ${icon('camera', 15)} <span>${d.shopLogo ? (isBn ? "লোগো পরিবর্তন" : "Change Logo") : (isBn ? "লোগো আপলোড করুন" : "Upload Logo")}</span>
+                    ${icon("camera", 15)} <span>${d.shopLogo ? (isBn ? "লোগো পরিবর্তন" : "Change Logo") : (isBn ? "লোগো আপলোড করুন" : "Upload Logo")}</span>
                     <input type="file" accept="image/*" style="display:none;" onchange="App.handleSetupLogoUpload(this)" />
                   </label>
-                  ${d.shopLogo ? `<button type="button" class="setup-skip-btn" onclick="App.clearSetupLogo()" style="color:var(--danger);">${isBn ? "মুছুন" : "Remove"}</button>` : ''}
+                  ${d.shopLogo ? `<button type="button" class="setup-skip-btn" onclick="App.clearSetupLogo()" style="color:var(--danger);">${isBn ? "মুছুন" : "Remove"}</button>` : ""}
                 </div>
               </div>
             </div>
@@ -36240,15 +36704,23 @@ async function renderReports(container) {
               </div>
             </div>
           </div>
-          ${d.errorMsg ? `<div id="setupStepErrorBox" class="setup-inline-error">${icon('alertTriangle', 15)} <span>${esc(d.errorMsg)}</span></div>` : ''}
+          ${d.errorMsg ? `<div id="setupStepErrorBox" class="setup-inline-error">${icon("alertTriangle", 15)} <span>${esc(d.errorMsg)}</span></div>` : ""}
         `;
-      } else if (d.step === 3) {
+      } else {
         const catNames = activePreset.categories
-          ? activePreset.categories.map(c => c.name.split('(')[0].trim())
+          ? activePreset.categories.map(c => c.name.split("(")[0].trim())
           : [isBn ? "২৫টি স্ট্যান্ডার্ড ক্যাটাগরি" : "25 Standard Categories"];
         const unitNames = activePreset.units
-          ? activePreset.units.map(u => u.name.split('(')[0].trim())
+          ? activePreset.units.map(u => u.name.split("(")[0].trim())
           : [isBn ? "সব স্ট্যান্ডার্ড পরিমাপ একক" : "All Standard Units"];
+        const summaryShop = String(d.shopName || "").trim() || (isBn ? "আমার দোকান" : "My Store");
+        const summaryPreset = isBn ? activePreset.nameBn : activePreset.nameEn;
+        const summarySec = !wantSetup2FA
+          ? (isBn ? `${snapSecBase} (2FA বন্ধ)` : `${snapSecBase} (2FA Off)`)
+          : (isPasswordMode
+            ? (isBn ? "পাসওয়ার্ড + 2FA" : "Password + 2FA")
+            : (pinLen === 6 ? (isBn ? "৬-ডিজিট PIN + 2FA" : "6-Digit PIN + 2FA") : (isBn ? "৪-ডিজিট PIN + 2FA" : "4-Digit PIN + 2FA")));
+
         stepBodyHtml = `
           <div class="setup-step-kicker">${currentStepMeta.code} · ${currentStepMeta.title}</div>
           <h2 class="setup-heading">${isBn ? "আপনার ব্যবসার ধরন বেছে নিন" : "Choose Your Business Type"}</h2>
@@ -36261,7 +36733,7 @@ async function renderReports(container) {
                 ? (isBn ? `${p.categories.length} ক্যাটাগরি · ${p.units.length} ইউনিট` : `${p.categories.length} categories · ${p.units.length} units`)
                 : (isBn ? "সম্পূর্ণ স্ট্যান্ডার্ড সেট" : "Full standard set");
               return `
-                <button type="button" class="setup-biz-card ${isAct ? 'active' : ''}" onclick="App.setSetupBusinessType('${p.id}')">
+                <button type="button" class="setup-biz-card ${isAct ? "active" : ""}" onclick="App.setSetupBusinessType('${p.id}')">
                   <span class="setup-choice-icon">${icon(p.icon, 17)}</span>
                   <span class="setup-choice-body">
                     <div class="setup-choice-title">${isBn ? p.nameBn : p.nameEn}</div>
@@ -36271,180 +36743,24 @@ async function renderReports(container) {
                   ${checkBadge(isAct)}
                 </button>
               `;
-            }).join('')}
+            }).join("")}
           </div>
 
           <div class="setup-biz-preview">
-            <div class="setup-biz-preview-row"><strong>${isBn ? "অটো-লোড ক্যাটাগরি:" : "Pre-loaded Categories:"}</strong> ${esc(catNames.join(' · '))}</div>
-            <div class="setup-biz-preview-row"><strong>${isBn ? "পরিমাপ একক:" : "Measurement Units:"}</strong> ${esc(unitNames.join(' · '))}</div>
-          </div>
-        `;
-      } else {
-        const summaryShop = String(d.shopName || "").trim() || (isBn ? "আমার দোকান" : "My Store");
-        const summaryPreset = isBn ? activePreset.nameBn : activePreset.nameEn;
-        const summarySec = !wantSetup2FA
-          ? (isBn ? `${snapSecBase} (2FA বন্ধ)` : `${snapSecBase} (2FA Off)`)
-          : (isPasswordMode
-            ? (isBn ? "পাসওয়ার্ড + 2FA" : "Password + 2FA")
-            : (pinLen === 6 ? (isBn ? "৬-ডিজিট PIN + 2FA" : "6-Digit PIN + 2FA") : (isBn ? "৪-ডিজিট PIN + 2FA" : "4-Digit PIN + 2FA")));
-        const qrUser = String(d.username || "admin").trim() || "admin";
-        const qrMarkup = (wantSetup2FA && d.twoFactorSecret && typeof this.renderUserQRCodeSVG === "function")
-          ? this.renderUserQRCodeSVG(d.twoFactorSecret, qrUser)
-          : "";
-
-        stepBodyHtml = `
-          <div class="setup-step-kicker">${currentStepMeta.code} · ${currentStepMeta.title}</div>
-          <h2 class="setup-heading">${isBn ? "অ্যাডমিন প্রোফাইল ও নিরাপত্তা" : "Admin Profile & Security"}</h2>
-          <p class="setup-subheading">${isBn ? "আপনার PIN বা পাসওয়ার্ড এবং ২-ফ্যাক্টর রিকভারি (2FA) সেটআপ করুন। স্বাভাবিক লগইনে শুধু PIN বা পাসওয়ার্ডই যথেষ্ট।" : "Set your PIN or password and link 2-Factor recovery. Normal login only requires your PIN or password."}</p>
-
-          <div class="setup-pin-grid" style="margin-top:0;">
-            <div class="setup-field" style="margin-bottom:0;">
-              <label for="setupOwnerNameInput">${isBn ? "মালিক / অ্যাডমিনের নাম" : "Owner / Admin Name"}</label>
-              <input type="text" id="setupOwnerNameInput" class="form-control" value="${esc(d.ownerName)}" placeholder="${isBn ? 'যেমন: মোঃ তুফায়েল আম্বিয়া' : 'e.g. Store Owner'}" oninput="App.updateSetupField('ownerName', this.value)" />
-            </div>
-            <div class="setup-field" style="margin-bottom:0;">
-              <label for="setupUsernameInput">${isBn ? "ইউজারনেম" : "Username"}</label>
-              <input type="text" id="setupUsernameInput" class="form-control" value="${esc(d.username)}" placeholder="admin" oninput="App.updateSetupField('username', this.value)" />
-            </div>
+            <div class="setup-biz-preview-row"><strong>${isBn ? "অটো-লোড ক্যাটাগরি:" : "Pre-loaded Categories:"}</strong> ${esc(catNames.join(" · "))}</div>
+            <div class="setup-biz-preview-row"><strong>${isBn ? "পরিমাপ একক:" : "Measurement Units:"}</strong> ${esc(unitNames.join(" · "))}</div>
           </div>
 
-          <div class="setup-divider"></div>
-
-          <div class="setup-section" style="margin-bottom:0;">
-            <span class="setup-section-label">${isBn ? "লক ও পাসওয়ার্ডের ধরন" : "Lock Credential Type"}</span>
-            <div class="setup-choice-grid-2">
-              <button type="button" class="setup-choice-btn ${!isPasswordMode ? 'active' : ''}" onclick="App.setSetupAuthMode('pin')">
-                <span class="setup-choice-icon">${icon('lock', 16)}</span>
-                <span class="setup-choice-body">
-                  <div class="setup-choice-title">${isBn ? "PIN লক" : "PIN Lock"}</div>
-                  <div class="setup-choice-sub">${isBn ? "৪ বা ৬ ডিজিটের দ্রুত পিন" : "Quick 4 or 6-digit numeric PIN"}</div>
-                </span>
-                ${checkBadge(!isPasswordMode)}
-              </button>
-              <button type="button" class="setup-choice-btn ${isPasswordMode ? 'active' : ''}" onclick="App.setSetupAuthMode('password')">
-                <span class="setup-choice-icon">${icon('key', 16)}</span>
-                <span class="setup-choice-body">
-                  <div class="setup-choice-title">${isBn ? "পাসওয়ার্ড" : "Password"}</div>
-                  <div class="setup-choice-sub">${isBn ? "অক্ষর ও সংখ্যার শক্তিশালী পাসওয়ার্ড" : "Strong alphanumeric password"}</div>
-                </span>
-                ${checkBadge(isPasswordMode)}
-              </button>
-            </div>
-          </div>
-
-          ${!isPasswordMode ? `
-            <div class="setup-pin-len-bar">
-              <span class="setup-pin-len-label">${isBn ? "PIN-এর দৈর্ঘ্য নির্বাচন করুন" : "Select PIN length"}</span>
-              <div class="setup-pin-len-seg" role="group" aria-label="PIN Length">
-                <button type="button" class="setup-pin-len-btn ${pinLen === 4 ? 'active' : ''}" onclick="App.setSetupPinLength(4)">${isBn ? "৪ ডিজিট" : "4 Digits"}</button>
-                <button type="button" class="setup-pin-len-btn ${pinLen === 6 ? 'active' : ''}" onclick="App.setSetupPinLength(6)">${isBn ? "৬ ডিজিট" : "6 Digits"}</button>
-              </div>
-            </div>
-            <div class="setup-pin-grid">
-              <div class="setup-field" style="margin-bottom:0;">
-                <label for="setupPinInput">${isBn ? `${pinLen}-ডিজিট PIN দিন *` : `Enter ${pinLen}-Digit PIN *`}</label>
-                <div class="setup-pin-input-wrap">
-                  <input type="${d.showPin ? 'text' : 'password'}" id="setupPinInput" class="form-control" inputmode="numeric" maxlength="${pinLen}" autocomplete="new-password" value="${esc(d.pin)}" placeholder="${'•'.repeat(pinLen)}" style="padding-right:42px; letter-spacing:0.2em; font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,${pinLen}); App.updateSetupField('pin', this.value)" />
-                  <button type="button" class="setup-pin-eye-btn" onclick="App.toggleSetupPinVisibility()" title="${isBn ? 'দেখুন/লুকান' : 'Show/Hide'}">${icon(d.showPin ? 'eyeOff' : 'eye', 16)}</button>
-                </div>
-              </div>
-              <div class="setup-field" style="margin-bottom:0;">
-                <label for="setupConfirmPinInput">${isBn ? "PIN নিশ্চিত করুন *" : "Confirm PIN *"}</label>
-                <input type="${d.showPin ? 'text' : 'password'}" id="setupConfirmPinInput" class="form-control" inputmode="numeric" maxlength="${pinLen}" autocomplete="new-password" value="${esc(d.confirmPin)}" placeholder="${'•'.repeat(pinLen)}" style="letter-spacing:0.2em; font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,${pinLen}); App.updateSetupField('confirmPin', this.value)" />
-              </div>
-            </div>
-          ` : `
-            <div class="setup-pin-grid">
-              <div class="setup-field" style="margin-bottom:0;">
-                <label for="setupPasswordInput">${isBn ? "নতুন পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *" : "New Password (min 4 chars) *"}</label>
-                <div class="setup-pin-input-wrap">
-                  <input type="${d.showPin ? 'text' : 'password'}" id="setupPasswordInput" class="form-control" autocomplete="new-password" value="${esc(d.password)}" placeholder="${isBn ? 'পাসওয়ার্ড লিখুন...' : 'Enter password...'}" style="padding-right:42px; font-weight:600;" oninput="App.updateSetupField('password', this.value)" />
-                  <button type="button" class="setup-pin-eye-btn" onclick="App.toggleSetupPinVisibility()" title="${isBn ? 'দেখুন/লুকান' : 'Show/Hide'}">${icon(d.showPin ? 'eyeOff' : 'eye', 16)}</button>
-                </div>
-              </div>
-              <div class="setup-field" style="margin-bottom:0;">
-                <label for="setupConfirmPasswordInput">${isBn ? "পাসওয়ার্ড নিশ্চিত করুন *" : "Confirm Password *"}</label>
-                <input type="${d.showPin ? 'text' : 'password'}" id="setupConfirmPasswordInput" class="form-control" autocomplete="new-password" value="${esc(d.confirmPassword)}" placeholder="${isBn ? 'আবার লিখুন...' : 'Re-enter password...'}" style="font-weight:600;" oninput="App.updateSetupField('confirmPassword', this.value)" />
-              </div>
-            </div>
-          `}
-
-          <div class="setup-2fa-wrap ${wantSetup2FA && d.twoFactorVerified ? 'verified' : ''}">
-            <div class="setup-2fa-toggle-bar">
-              <div class="setup-2fa-toggle-info">
-                <span class="setup-choice-icon" style="width:32px; height:32px; border-radius:9px; color:${wantSetup2FA ? 'var(--primary)' : 'var(--text-muted)'};">${icon('shield', 16)}</span>
-                <div class="setup-2fa-toggle-meta">
-                  <div class="setup-2fa-head" style="gap:6px;">
-                    <span>${isBn ? "২-ফ্যাক্টর সিকিউরিটি (ঐচ্ছিক)" : "2-Factor Security (Optional)"}</span>
-                  </div>
-                  <div class="setup-2fa-toggle-sub">
-                    ${wantSetup2FA
-                      ? (isBn ? "অফলাইন Authenticator QR ও OTP সুরক্ষা — চাইলে এখন স্কিপ করতে পারেন" : "Offline Authenticator QR & OTP protection — toggle off to skip for now")
-                      : (isBn ? "এখন স্কিপ করা হয়েছে — পরে সেটিংস থেকে চালু করা যাবে" : "Skipped for now — can be turned on anytime in Settings")}
-                  </div>
-                </div>
-              </div>
-              <div class="setup-2fa-toggle-right">
-                <span class="setup-2fa-toggle-state ${wantSetup2FA ? (d.twoFactorVerified ? 'verified' : 'on') : ''}">
-                  ${wantSetup2FA
-                    ? (d.twoFactorVerified ? (isBn ? "যাচাইকৃত" : "Verified") : (isBn ? "চালু" : "On"))
-                    : (isBn ? "বন্ধ / স্কিপ" : "Off / Skip")}
-                </span>
-                <button type="button" class="smp-switch" role="switch" aria-checked="${wantSetup2FA ? 'true' : 'false'}" aria-label="${isBn ? '২-ফ্যাক্টর সিকিউরিটি চালু বা বন্ধ করুন' : 'Toggle 2-Factor Security'}" onclick="App.toggleSetup2FA()">
-                  <span class="smp-switch-thumb"></span>
-                </button>
-              </div>
-            </div>
-
-            ${wantSetup2FA ? `
-              <div class="setup-2fa-body">
-                <div class="setup-2fa-qr-wrap" aria-label="2FA Authenticator QR Code">
-                  ${qrMarkup}
-                </div>
-                <div class="setup-2fa-controls">
-                  <div class="setup-2fa-desc" style="margin-top:0;">
-                    ${isBn
-                      ? "Google বা Microsoft Authenticator অ্যাপে QR কোড স্ক্যান করে বা নিচের ম্যানুয়াল বাটন দিয়ে যোগ করে ৬-ডিজিট কোড যাচাই করুন। এটি মূলত পাসওয়ার্ড/PIN রিকভারির জন্য—তবে চাইলে এই কোড দিয়েও সরাসরি লগইন করতে পারবেন।"
-                      : "Scan this QR code or use the manual import buttons below in Google or Microsoft Authenticator, then verify the 6-digit code. Used for password/PIN recovery and optional direct login."}
-                  </div>
-                  ${!d.twoFactorVerified && typeof this.render2FAManualActions === 'function'
-                    ? this.render2FAManualActions('setup', '', { align: 'left' })
-                    : ''}
-                  ${d.twoFactorVerified ? `
-                    <div class="setup-2fa-verified">
-                      ${icon('checkCircle', 16)}
-                      <span>${isBn ? "২-ফ্যাক্টর সিকিউরিটি সফলভাবে যাচাই ও সংযুক্ত হয়েছে" : "2-Factor Authenticator verified and linked"}</span>
-                    </div>
-                  ` : `
-                    <div class="setup-2fa-verify-row">
-                      <input type="text" id="setup2FAOtpInput" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(d.twoFactorOtp)}" placeholder="000000" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6); App.updateSetup2FAOtp(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); App.verifySetup2FA();}" />
-                      <button type="button" class="btn btn-primary" onclick="App.verifySetup2FA()" style="white-space:nowrap; min-height:44px; border-radius:10px; padding:0 18px;">
-                        ${icon('check', 15)} <span>${isBn ? "কোড যাচাই করুন" : "Verify Code"}</span>
-                      </button>
-                    </div>
-                    ${d.twoFactorError ? `<div id="setup2FAErrorBox" class="setup-inline-error">${icon('alertTriangle', 14)} <span>${esc(d.twoFactorError)}</span></div>` : ''}
-                  `}
-                  <div class="setup-2fa-note">
-                    ${icon('info', 13)} <span>${isBn ? "বিকল্প জরুরি পুনরুদ্ধারের জন্য ডেভেলপার রিকভারি সিস্টেম সক্রিয় রয়েছে।" : "Developer Recovery Rescue remains available as an emergency fallback."}</span>
-                  </div>
-                </div>
-              </div>
-            ` : `
-              <div class="setup-2fa-skipped">
-                <span style="flex-shrink:0; margin-top:2px;">${icon('info', 14)}</span>
-                <span>${isBn
-                  ? "2FA ছাড়াই PIN বা পাসওয়ার্ড দিয়ে সেটআপ সম্পন্ন করা যাবে। পরবর্তীতে Settings → Security অথবা Security & Users প্যানেল থেকে যেকোনো সময় 2FA চালু করতে পারবেন। জরুরি পুনরুদ্ধারের জন্য ডেভেলপার রিকভারি সচল থাকবে।"
-                  : "You can complete setup with PIN or password only and turn on 2FA anytime from Settings → Security. Developer Recovery Rescue remains active as an emergency fallback."}</span>
-              </div>
-            `}
-          </div>
-
-          ${d.errorMsg && d.errorMsg !== d.twoFactorError ? `<div id="setupStepErrorBox" class="setup-inline-error">${icon('alertTriangle', 15)} <span>${esc(d.errorMsg)}</span></div>` : ''}
+          ${d.errorMsg ? `<div id="setupStepErrorBox" class="setup-inline-error">${icon("alertTriangle", 15)} <span>${esc(d.errorMsg)}</span></div>` : ""}
 
           <div class="setup-summary-strip">
             <div class="setup-summary-item">
+              <div class="setup-summary-item-label">${isBn ? "মালিকের অ্যাকাউন্ট" : "Owner Account"}</div>
+              <div class="setup-summary-item-val">${esc(String(d.ownerName || d.username || "admin").trim())} (${esc(snapSec)})</div>
+            </div>
+            <div class="setup-summary-item">
               <div class="setup-summary-item-label">${isBn ? "দোকানের নাম" : "Store Name"}</div>
-              <div class="setup-summary-item-val">${esc(summaryShop)} (${esc(d.currency || '৳')})</div>
+              <div class="setup-summary-item-val">${esc(summaryShop)} (${esc(d.currency || "৳")})</div>
             </div>
             <div class="setup-summary-item">
               <div class="setup-summary-item-label">${isBn ? "ব্যবসার ধরন" : "Business Preset"}</div>
@@ -36452,11 +36768,7 @@ async function renderReports(container) {
             </div>
             <div class="setup-summary-item">
               <div class="setup-summary-item-label">${isBn ? "থিম ও ভাষা" : "Appearance"}</div>
-              <div class="setup-summary-item-val">${d.lang === 'bn' ? 'বাংলা' : 'English'} · ${d.theme === 'dark' ? (isBn ? 'ডার্ক' : 'Dark') : (isBn ? 'লাইট' : 'Light')}</div>
-            </div>
-            <div class="setup-summary-item">
-              <div class="setup-summary-item-label">${isBn ? "নিরাপত্তা" : "Security"}</div>
-              <div class="setup-summary-item-val">${esc(summarySec)}</div>
+              <div class="setup-summary-item-val">${d.lang === "bn" ? "বাংলা" : "English"} · ${d.theme === "dark" ? (isBn ? "ডার্ক" : "Dark") : (isBn ? "লাইট" : "Light")}</div>
             </div>
           </div>
         `;
@@ -36467,7 +36779,7 @@ async function renderReports(container) {
           <aside class="setup-rail">
             <div>
               <div class="setup-brand">
-                <span class="setup-brand-mark">${icon('store', 18)}</span>
+                <span class="setup-brand-mark">${icon("store", 18)}</span>
                 <div>
                   <div class="setup-brand-name">Shop Management Pro</div>
                   <div class="setup-brand-sub">${isBn ? "প্রথমবার ইনস্টলেশন সেটআপ" : "First-Time Setup"}</div>
@@ -36477,15 +36789,15 @@ async function renderReports(container) {
                 ${steps.map(s => {
                   const stateCls = d.step === s.num ? "active" : (d.step > s.num ? "done" : "");
                   return `
-                    <button type="button" class="setup-step-nav-item ${stateCls}" ${d.step === s.num ? 'aria-current="step"' : ''} onclick="App.setSetupStep(${s.num})">
-                      <span class="setup-step-num">${d.step > s.num ? icon('check', 13) : s.num}</span>
+                    <button type="button" class="setup-step-nav-item ${stateCls}" ${d.step === s.num ? 'aria-current="step"' : ""} onclick="App.setSetupStep(${s.num})">
+                      <span class="setup-step-num">${d.step > s.num ? icon("check", 13) : s.num}</span>
                       <span class="setup-step-meta">
                         <div class="setup-step-title">${s.title}</div>
                         <div class="setup-step-desc">${s.desc}</div>
                       </span>
                     </button>
                   `;
-                }).join('')}
+                }).join("")}
               </nav>
             </div>
             <div class="setup-rail-bottom">
@@ -36501,11 +36813,11 @@ async function renderReports(container) {
                 </div>
                 <div class="setup-rail-snap-row">
                   <span class="setup-rail-snap-key">${isBn ? "সুরক্ষা" : "Security"}</span>
-                  <span class="setup-rail-snap-val ${wantSetup2FA && d.twoFactorVerified ? 'verified' : ''}">${esc(snapSec)}</span>
+                  <span class="setup-rail-snap-val ${wantSetup2FA && d.twoFactorVerified ? "verified" : ""}">${esc(snapSec)}</span>
                 </div>
               </div>
               <div class="setup-rail-foot">
-                <span style="color:var(--primary); flex-shrink:0; margin-top:1px;">${icon('shield', 14)}</span>
+                <span style="color:var(--primary); flex-shrink:0; margin-top:1px;">${icon("shield", 14)}</span>
                 <span>${isBn ? "সব তথ্য আপনার ডিভাইসেই অফলাইনে সুরক্ষিত থাকে।" : "All data stays private and offline on your device."}</span>
               </div>
             </div>
@@ -36514,13 +36826,13 @@ async function renderReports(container) {
           <div class="setup-mobile-header">
             <div class="setup-mobile-top">
               <div class="setup-brand">
-                <span class="setup-brand-mark" style="width:32px; height:32px; border-radius:9px;">${icon('store', 16)}</span>
+                <span class="setup-brand-mark" style="width:32px; height:32px; border-radius:9px;">${icon("store", 16)}</span>
                 <div>
                   <div class="setup-brand-name" style="font-size:14px;">Shop Management Pro</div>
                   <div class="setup-brand-sub" style="font-variant-numeric:tabular-nums;">${isBn ? `ধাপ ${d.step} / ৪ · ${currentStepMeta.title}` : `Step ${d.step} of 4 · ${currentStepMeta.title}`}</div>
                 </div>
               </div>
-              <button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()" style="padding:6px 10px; font-size:12.5px;">${isBn ? "স্কিপ" : "Skip"}</button>
+              ${d.step > 1 ? `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()" style="padding:6px 10px; font-size:12.5px;">${isBn ? "স্কিপ" : "Skip"}</button>` : ""}
             </div>
             <div class="setup-mobile-progress-track">
               <div class="setup-mobile-progress-fill" style="width:${progressPct}%;"></div>
@@ -36543,15 +36855,15 @@ async function renderReports(container) {
             <div class="setup-footer">
               <div class="setup-footer-left">
                 ${d.step > 1
-                  ? `<button type="button" class="btn btn-outline" onclick="App.setSetupStep(${d.step - 1})">${icon('chevronLeft', 15)} <span>${isBn ? "পূর্ববর্তী" : "Back"}</span></button>`
-                  : `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()">${isBn ? "এখন স্কিপ করুন" : "Skip for now"}</button>`
+                  ? `<button type="button" class="btn btn-outline" onclick="App.setSetupStep(${d.step - 1})">${icon("chevronLeft", 15)} <span>${isBn ? "পূর্ববর্তী" : "Back"}</span></button>`
+                  : ""
                 }
               </div>
               <div class="setup-footer-right">
-                ${d.step > 1 ? `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()">${isBn ? "এখন স্কিপ করুন" : "Skip"}</button>` : ''}
+                ${d.step > 1 ? `<button type="button" class="setup-skip-btn" onclick="App.skipFirstRunSetup()">${isBn ? "এখন স্কিপ করুন" : "Skip for now"}</button>` : ""}
                 ${d.step < 4
-                  ? `<button type="button" class="btn btn-primary" onclick="App.setSetupStep(${d.step + 1})"><span>${isBn ? "পরবর্তী ধাপ" : "Continue"}</span> ${icon('chevronRight', 15)}</button>`
-                  : `<button type="button" class="btn btn-primary" onclick="App.completeFirstRunSetup()" ${d.saving ? 'disabled' : ''}>${icon('checkCircle', 16)} <span>${d.saving ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Finishing...") : (isBn ? "সেটআপ সম্পন্ন করুন" : "Complete Setup")}</span></button>`
+                  ? `<button type="button" class="btn btn-primary" onclick="App.setSetupStep(${d.step + 1})"><span>${isBn ? "পরবর্তী ধাপ" : "Continue"}</span> ${icon("chevronRight", 15)}</button>`
+                  : `<button type="button" class="btn btn-primary" onclick="App.completeFirstRunSetup()" ${d.saving ? "disabled" : ""}>${icon("checkCircle", 16)} <span>${d.saving ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Finishing...") : (isBn ? "সেটআপ সম্পন্ন করুন" : "Complete Setup")}</span></button>`
                 }
               </div>
             </div>
@@ -46929,6 +47241,13 @@ async function renderReports(container) {
           try { await dbClear("auditLog"); } catch (e) {}
           try { await dbClear("recycleBin"); } catch (e) {}
         } else if (tierKey === "factory") {
+          // 1. Wipe backend SQLite database via self-hosted API
+          try {
+            await fetch('/api/system/factory-reset', { method: 'POST' });
+          } catch (e) {
+            console.warn("Backend factory reset API error:", e);
+          }
+
           for (let i = 0; i < STORES.length; i++) {
             const s = STORES[i];
             try { await dbClear(s); } catch (err) {}
@@ -46958,6 +47277,10 @@ async function renderReports(container) {
             });
           } catch (e) {}
           try { sessionStorage.clear(); } catch (e) {}
+          try {
+            localStorage.removeItem("smp_setup_completed");
+            localStorage.setItem("smp_force_setup", "true");
+          } catch (e) {}
         }
 
         this.updateOperationProgress(90, isBn ? "সিস্টেম রিফ্রেশ ও সিঙ্ক হচ্ছে..." : "Syncing state...");
@@ -46981,7 +47304,7 @@ async function renderReports(container) {
           onDoneClick: () => {
             if (isFactoryReset) {
               try {
-                window.location.replace(window.location.pathname + window.location.search);
+                window.location.replace(window.location.pathname + "?reset=1");
                 return;
               } catch (e) {}
             }
@@ -47007,6 +47330,54 @@ async function renderReports(container) {
     },
     async resetEntireDatabase() {
       this.openGranularResetModal("factory");
+    },
+
+    async saveServerSyncUrl() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const input = document.getElementById("settingServerUrl");
+      const rawUrl = input ? input.value.trim() : "";
+      if (!window.SelfHostedSync) return;
+
+      if (!rawUrl) {
+        this.clearServerSyncUrl();
+        return;
+      }
+
+      const check = await window.SelfHostedSync.testServerConnection(rawUrl);
+      if (!check.ok) {
+        showToast(
+          (isBn ? "সার্ভারে সংযোগ করা যায়নি: " : "Could not reach server: ") + (check.error || "Unknown error"),
+          "danger"
+        );
+        return;
+      }
+
+      const saved = window.SelfHostedSync.setServerUrl(rawUrl);
+      if (!saved.ok) {
+        showToast(saved.error || "Invalid URL", "danger");
+        return;
+      }
+
+      if (input) input.value = saved.normalized;
+      await window.SelfHostedSync.fetchLockScreenDirectory();
+      showToast(
+        isBn ? "সেলফ-হোস্টেড সার্ভার সংযুক্ত হয়েছে! সিঙ্ক শুরু করতে পুনরায় লগইন/আনলক করুন ✅" : "Self-hosted server connected! Please unlock/login to start syncing ✅",
+        "success",
+        4500
+      );
+    },
+
+    clearServerSyncUrl() {
+      const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
+      const input = document.getElementById("settingServerUrl");
+      if (input) input.value = "";
+      if (window.SelfHostedSync) {
+        window.SelfHostedSync.setServerUrl("");
+      }
+      showToast(
+        isBn ? "এখন অ্যাপটি সম্পূর্ণ অফলাইন মোডে (ডিভাইস IndexedDB) চলবে ✅" : "Switched to 100% Standalone Offline Mode (Device IndexedDB) ✅",
+        "info"
+      );
     },
 
     // SAVE SETTINGS
@@ -82473,6 +82844,7 @@ window.App.deletePurchase = async function(purchaseId) {
     })();
 
 </script>
+<script type="module" src="/src/sql-sync-client.ts"></script>
 </body>
 </html>
 

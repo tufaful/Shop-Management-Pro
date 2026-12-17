@@ -1,0 +1,11 @@
+{
+  "appId": "com.tufaful.shopmanagementpro",
+  "appName": "Shop Management Pro",
+  "webDir": "www",
+  "server": {
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

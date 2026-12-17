@@ -1,12 +1,19 @@
 # Dependencies & build outputs
 node_modules/
 dist/
+www/
+android/
 bun.lock
 
 # Environment & local secrets
 .env
 .env.local
 .env.*.local
+
+# Self-hosted SQLite database files
+data/
+*.sqlite
+*.sqlite-*
 
 # AI Studio & IDE/OS metadata
 .aistudio/

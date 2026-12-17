@@ -79,33 +79,8 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Configure Android Permissions (Camera & Self-Hosted LAN Sync)
-        run: |
-          node -e '
-            const fs = require("fs");
-            const p = "android/app/src/main/AndroidManifest.xml";
-            let xml = fs.readFileSync(p, "utf8");
-            if (!xml.includes("android.permission.CAMERA")) {
-              if (xml.includes("android.permission.INTERNET")) {
-                xml = xml.replace(
-                  /(<uses-permission[^>]*android\.permission\.INTERNET[^>]*\/>)/,
-                  "$1\n    <uses-permission android:name=\"android.permission.CAMERA\" />"
-                );
-              } else {
-                xml = xml.replace(
-                  "</manifest>",
-                  "    <uses-permission android:name=\"android.permission.CAMERA\" />\n</manifest>"
-                );
-              }
-            }
-            if (!xml.includes("android:usesCleartextTraffic=\"true\"")) {
-              xml = xml.replace(
-                "<application",
-                "<application\n        android:usesCleartextTraffic=\"true\""
-              );
-            }
-            fs.writeFileSync(p, xml);
-          '
+      - name: Configure Android Native Bridges, Permissions & Safe Area
+        run: node scripts/patch-android-native.mjs
 
       - name: Build Debug APK
         run: |

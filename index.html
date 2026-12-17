@@ -6969,6 +6969,52 @@ body {
       scroll-behavior: auto !important;
     }
   }
+
+  /* ==========================================================================
+     DUAL-PLATFORM SAFE AREA ISOLATION (ANDROID APK ONLY - 0PX CHANGE ON WEB)
+     ========================================================================== */
+  :root {
+    --smp-safe-top: 0px;
+    --smp-safe-bottom: 0px;
+    --smp-safe-left: 0px;
+    --smp-safe-right: 0px;
+  }
+  html.smp-native-android .app-header {
+    padding-top: calc(8px + var(--smp-safe-top, 0px)) !important;
+    padding-left: calc(12px + var(--smp-safe-left, 0px)) !important;
+    padding-right: calc(12px + var(--smp-safe-right, 0px)) !important;
+    height: auto !important;
+    min-height: calc(54px + var(--smp-safe-top, 0px)) !important;
+  }
+  html.smp-native-android .desktop-sidebar {
+    padding-top: var(--smp-safe-top, 0px) !important;
+    padding-bottom: var(--smp-safe-bottom, 0px) !important;
+  }
+  html.smp-native-android #leftDrawer {
+    padding-top: var(--smp-safe-top, 0px) !important;
+    padding-bottom: var(--smp-safe-bottom, 0px) !important;
+  }
+  html.smp-native-android .mobile-bottom-nav {
+    height: calc(58px + var(--smp-safe-bottom, 0px)) !important;
+    padding-bottom: calc(6px + var(--smp-safe-bottom, 0px)) !important;
+  }
+  html.smp-native-android .pos-mobile-nav {
+    top: calc(54px + var(--smp-safe-top, 0px)) !important;
+  }
+  html.smp-native-android .pos-floating-cart-bar {
+    bottom: calc(68px + var(--smp-safe-bottom, 0px)) !important;
+  }
+  html.smp-native-android #pinLockScreen,
+  html.smp-native-android .setup-wizard-overlay {
+    padding-top: calc(16px + var(--smp-safe-top, 0px)) !important;
+    padding-bottom: calc(16px + var(--smp-safe-bottom, 0px)) !important;
+  }
+  html.smp-native-android .print-preview-header {
+    padding-top: calc(6px + var(--smp-safe-top, 0px)) !important;
+  }
+  html.smp-native-android .print-preview-footer {
+    padding-bottom: calc(10px + var(--smp-safe-bottom, 0px)) !important;
+  }
 </style>
 </head>
 <body>
@@ -10653,6 +10699,148 @@ body {
   };
   window.App.viewPages = window.App.viewPages || {};
   window.App.viewItemsPerPage = window.App.viewItemsPerPage || {};
+
+  // Dual-Platform Native Android APK Detection & Safe System Helpers (Zero side effects on Web)
+  window.App.isNativeAndroidApk = function() {
+    try {
+      return !!(
+        (window.AndroidFileBridge && typeof window.AndroidFileBridge.saveAndShareFile === "function") ||
+        (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printCurrentPage === "function") ||
+        (window.AndroidSystemBridge && typeof window.AndroidSystemBridge.setTheme === "function")
+      );
+    } catch (e) {
+      return false;
+    }
+  };
+
+  window.App.syncNativeSystemBars = function(themeOverride) {
+    try {
+      const isNative = window.App.isNativeAndroidApk();
+      if (isNative) {
+        document.documentElement.classList.add("smp-native-android");
+      } else {
+        document.documentElement.classList.remove("smp-native-android");
+      }
+      const theme = themeOverride || document.documentElement.getAttribute("data-theme") || localStorage.getItem("smp_theme") || "light";
+      if (window.AndroidSystemBridge && typeof window.AndroidSystemBridge.setTheme === "function") {
+        window.AndroidSystemBridge.setTheme(theme === "dark" ? "dark" : "light");
+      }
+    } catch (e) {}
+  };
+
+  window.App.triggerSystemPrint = function(jobTitle = "Shop Management Pro Document", printOpts = {}) {
+    const cleanTitle = String(jobTitle || "Shop_Management_Pro_Doc").replace(/[\/:*?"<>|]/g, "_").trim() || "Print_Document";
+    try {
+      if (window.AndroidPrintBridge && typeof window.AndroidPrintBridge.printCurrentPage === "function") {
+        const format = String(printOpts?.format || "a4");
+        const orientation = String(printOpts?.orientation || "portrait");
+        window.AndroidPrintBridge.printCurrentPage(cleanTitle, format, orientation);
+        return true;
+      }
+    } catch (err) {
+      console.warn("AndroidPrintBridge error, falling back to window.print():", err);
+    }
+    try {
+      window.focus();
+      window.print();
+    } catch (e) {
+      console.warn("Direct window.print() error:", e);
+    }
+    return false;
+  };
+
+  window.App._sourceToBase64 = async function(source, fallbackMime = "application/octet-stream") {
+    if (typeof source === "string") {
+      if (source.startsWith("data:")) {
+        const commaIdx = source.indexOf(",");
+        if (commaIdx !== -1) {
+          const header = source.slice(5, commaIdx);
+          const payload = source.slice(commaIdx + 1);
+          if (/;base64/i.test(header)) {
+            return payload;
+          }
+          const decoded = decodeURIComponent(payload);
+          const bytes = new TextEncoder().encode(decoded);
+          let bin = "";
+          const chunk = 0x8000;
+          for (let i = 0; i < bytes.length; i += chunk) {
+            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+          }
+          return btoa(bin);
+        }
+      }
+      const bytes = new TextEncoder().encode(source);
+      let bin = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+    const blob = source instanceof Blob ? source : new Blob([source], { type: fallbackMime });
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || "");
+        const idx = res.indexOf(",");
+        resolve(idx !== -1 ? res.slice(idx + 1) : res);
+      };
+      reader.onerror = () => reject(reader.error || new Error("Failed to read Blob"));
+      reader.readAsDataURL(blob);
+    });
+  };
+
+  window.App.downloadFileCompat = async function(source, filename = "download.dat", mimeType = "application/octet-stream", options = {}) {
+    const cleanName = String(filename || "download.dat").replace(/[\/:*?"<>|]/g, "_").trim() || "download.dat";
+    const resolvedMime = mimeType || (source instanceof Blob && source.type) || "application/octet-stream";
+
+    // Native Android APK Path: Save to Downloads + Open Native Share / Open With Sheet
+    if (window.AndroidFileBridge && typeof window.AndroidFileBridge.saveAndShareFile === "function") {
+      try {
+        const base64Data = await window.App._sourceToBase64(source, resolvedMime);
+        const shareTitle = String(options.shareTitle || cleanName);
+        const autoShare = options.autoShare !== false;
+        const rawResult = window.AndroidFileBridge.saveAndShareFile(base64Data, cleanName, resolvedMime, shareTitle, autoShare);
+        let parsed = null;
+        try { parsed = rawResult ? JSON.parse(rawResult) : null; } catch (e) {}
+        if (parsed && parsed.ok) {
+          return parsed;
+        }
+        throw new Error((parsed && parsed.error) || "Android native file bridge returned failure");
+      } catch (nativeErr) {
+        console.warn("AndroidFileBridge error:", nativeErr);
+        throw nativeErr;
+      }
+    }
+
+    // Standard Web Browser Path (Desktop / Mobile Chrome / Safari / Preview - Unchanged)
+    if (typeof source === "string" && source.startsWith("data:")) {
+      const a = document.createElement("a");
+      a.href = source;
+      a.download = cleanName;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return { ok: true, mode: "browser_data_url", filename: cleanName };
+    }
+
+    const blob = source instanceof Blob ? source : new Blob([source], { type: resolvedMime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = cleanName;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    }, 10000);
+    return { ok: true, mode: "browser_blob", filename: cleanName };
+  };
+
+  try { window.App.syncNativeSystemBars(); } catch (e) {}
 
   // Global Modal & Helper Aliases for Inline HTML
   window.openModal = function(htmlContent) {
@@ -30296,11 +30484,20 @@ async function renderReports(container) {
 
       const csvContent = "\uFEFF" + csvData.join("\r\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const cleanName = (filename || "report").toLowerCase().replace(/[^a-z0-9_\u0980-\u09FF]/gi, "_");
+      const outName = `${cleanName}_${new Date().toISOString().slice(0,10)}.csv`;
+      if (window.App && typeof window.App.downloadFileCompat === "function") {
+        Promise.resolve(window.App.downloadFileCompat(blob, outName, "text/csv;charset=utf-8;")).then(() => {
+          showToast(this.currentLang === "bn" ? "এক্সপোর্ট সম্পন্ন হয়েছে (CSV/Excel)" : "Exported successfully (CSV/Excel)", "success");
+        }).catch(() => {
+          showToast(this.currentLang === "bn" ? "ফাইল ডাউনলোড করতে সমস্যা হয়েছে" : "Export failed", "error");
+        });
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const cleanName = (filename || "report").toLowerCase().replace(/[^a-z0-9_\u0980-\u09FF]/gi, "_");
       link.setAttribute("href", url);
-      link.setAttribute("download", `${cleanName}_${new Date().toISOString().slice(0,10)}.csv`);
+      link.setAttribute("download", outName);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -32042,13 +32239,8 @@ async function renderReports(container) {
       });
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `Audit_Logs_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const outName = `Audit_Logs_${new Date().toISOString().slice(0, 10)}.csv`;
+      await window.App.downloadFileCompat(blob, outName, "text/csv;charset=utf-8;");
       (this.showToast || window.showToast || showToast)(this.currentLang === 'bn' ? "অডিট লগ CSV ডাউনলোড হয়েছে 📥" : "Audit logs downloaded 📥");
     },
 
@@ -35300,6 +35492,9 @@ async function renderReports(container) {
       }
       if (typeof this.syncAccentBrandElements === "function") {
         this.syncAccentBrandElements();
+      }
+      if (typeof this.syncNativeSystemBars === "function") {
+        this.syncNativeSystemBars(this.theme);
       }
     },
 
@@ -41409,6 +41604,8 @@ async function renderReports(container) {
               this.executeDirectEscPosPrint("PREVIEW");
             } else if (typeof this.executePhysicalPrintFromPreview === "function") {
               this.executePhysicalPrintFromPreview();
+            } else if (typeof this.triggerSystemPrint === "function") {
+              this.triggerSystemPrint("POS_Invoice");
             } else {
               window.print();
             }
@@ -41549,6 +41746,8 @@ async function renderReports(container) {
       if (area) {
         if (typeof this.printHtml === "function") {
           this.printHtml(area.innerHTML, "Sales Invoice");
+        } else if (typeof this.triggerSystemPrint === "function") {
+          this.triggerSystemPrint("Sales Invoice");
         } else {
           window.print();
         }
@@ -43192,6 +43391,8 @@ async function renderReports(container) {
         const html = await this.generateCustomerLedgerHtml(id, sDate, eDate);
         if (typeof this.printHtml === "function") {
           this.printHtml(html, title, { format: this.getPreferredPrintFormat("thermal-80") });
+        } else if (typeof this.triggerSystemPrint === "function") {
+          this.triggerSystemPrint(title);
         } else {
           window.print();
         }
@@ -43638,6 +43839,8 @@ async function renderReports(container) {
         const html = await this.generateSupplierLedgerHtml(id, sDate, eDate);
         if (typeof this.printHtml === "function") {
           this.printHtml(html, title, { format: this.getPreferredPrintFormat("thermal-80") });
+        } else if (typeof this.triggerSystemPrint === "function") {
+          this.triggerSystemPrint(title);
         } else {
           window.print();
         }
@@ -44340,15 +44543,9 @@ async function renderReports(container) {
           blob = new Blob([jsonStr], { type: "application/json" });
           ext = ".json";
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
         const ts = new Date().toISOString().replace(/[:.]/g, "-");
-        a.download = "ShopManagementPro_" + prefix + "_" + ts + ext;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        const snapName = "ShopManagementPro_" + prefix + "_" + ts + ext;
+        await window.App.downloadFileCompat(blob, snapName, ext === ".json" ? "application/json" : "application/octet-stream");
         (this.showToast || window.showToast || showToast)(
           isBn ? "📥 জরুরি সেফটি স্ন্যাপশট ফাইল ডাউনলোড হয়েছে।" : "📥 Safety snapshot file downloaded.",
           "info"
@@ -45043,14 +45240,7 @@ async function renderReports(container) {
           ? `ShopManagement_FullBackup_${dateStr}.enc` 
           : `ShopBackup_Modular_${dateStr}.enc`;
 
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        await window.App.downloadFileCompat(blob, fileName, "application/octet-stream");
 
         window.App._lastEncryptionPassword = pass1;
         localStorage.setItem("smp_lastBackupDate", new Date().toISOString());
@@ -45116,6 +45306,19 @@ async function renderReports(container) {
       const dateStr = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
       const fileName = `ShopManagement_Backup_${dateStr}.enc`;
       const blob = new Blob([encrypted], { type: "application/octet-stream" });
+
+      if (window.App && typeof window.App.isNativeAndroidApk === "function" && window.App.isNativeAndroidApk()) {
+        try {
+          await window.App.downloadFileCompat(blob, fileName, "application/octet-stream", {
+            shareTitle: isBn ? "দোকানের এনক্রিপ্টেড ডাটাবেজ ব্যাকআপ" : "Shop Encrypted Database Backup",
+            autoShare: true
+          });
+          showToast(isBn ? "🔒 এনক্রিপ্টেড ব্যাকআপ সেভ ও শেয়ারের জন্য প্রস্তুত!" : "🔒 Encrypted backup saved & ready to share!", "success");
+          return;
+        } catch (nativeErr) {
+          console.warn("Native APK backup share failed:", nativeErr);
+        }
+      }
 
       if (navigator.canShare && navigator.canShare({ files: [new File([blob], fileName)] })) {
         try {
@@ -45400,17 +45603,11 @@ async function renderReports(container) {
         await delay(100);
 
         const blob = new Blob([encryptedFileContent], { type: "application/octet-stream" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
         const dateStr = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-        a.href = url;
-        a.download = targetSnapId
+        const encFileName = targetSnapId
           ? `ShopManagement_VaultSnapshot_${dateStr}.enc`
           : `ShopManagement_EncryptedBackup_${dateStr}.enc`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        await window.App.downloadFileCompat(blob, encFileName, "application/octet-stream");
 
         window.App._lastEncryptionPassword = p1;
         localStorage.setItem("smp_lastBackupDate", new Date().toISOString());
@@ -45748,18 +45945,12 @@ async function renderReports(container) {
         if (format === "csv") {
           this.updateOperationProgress(90, isBn ? "CSV ফাইল প্রস্তুত হচ্ছে..." : "Generating CSV...");
           await delay(100);
-          let csvContent = "data:text/csv;charset=utf-8,Store,Count\n";
+          let csvContent = "\uFEFFStore,Count\n";
           selected.forEach(s => {
             csvContent += `${s},${backupData.metadata.counts[s] || 0}\n`;
           });
-          const encodedUri = encodeURI(csvContent);
-          const a = document.createElement("a");
           const dateStr = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-          a.href = encodedUri;
-          a.download = `ShopBackup_ModularSummary_${dateStr}.csv`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
+          await window.App.downloadFileCompat(new Blob([csvContent], { type: "text/csv;charset=utf-8;" }), `ShopBackup_ModularSummary_${dateStr}.csv`, "text/csv;charset=utf-8;");
         } else {
           this.updateOperationProgress(85, isBn ? "AES-GCM 256-বিট এনক্রিপশন সম্পন্ন হচ্ছে..." : "Encrypting modular data...");
           await delay(100);
@@ -45771,15 +45962,8 @@ async function renderReports(container) {
           await delay(100);
 
           const blob = new Blob([encryptedFileContent], { type: "application/octet-stream" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
           const dateStr = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-          a.href = url;
-          a.download = `ShopBackup_Modular_${dateStr}.enc`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+          await window.App.downloadFileCompat(blob, `ShopBackup_Modular_${dateStr}.enc`, "application/octet-stream");
           window.App._lastEncryptionPassword = pass1;
         }
 
@@ -48235,12 +48419,7 @@ async function renderReports(container) {
       });
       
       const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `VAT_Ledger_${new Date().toISOString().split("T")[0]}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await window.App.downloadFileCompat(blob, `VAT_Ledger_${new Date().toISOString().split("T")[0]}.csv`, "text/csv;charset=utf-8;");
       showToast(isBn ? "ভ্যাট লেজার এক্সপোর্ট সফল হয়েছে!" : "VAT Ledger CSV exported successfully!", "success");
     },
 
@@ -48373,12 +48552,7 @@ async function renderReports(container) {
       });
       
       const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Cash_Ledger_${new Date().toISOString().split("T")[0]}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await window.App.downloadFileCompat(blob, `Cash_Ledger_${new Date().toISOString().split("T")[0]}.csv`, "text/csv;charset=utf-8;");
       showToast(isBn ? "ক্যাশ খতিয়ান CSV এক্সপোর্ট সম্পন্ন হয়েছে!" : "Cash ledger exported successfully!", "success");
     },
 
@@ -48934,6 +49108,8 @@ async function renderReports(container) {
 
       if (typeof this.printHtml === "function") {
         this.printHtml(html, (this.settings.shopName || "Shop") + " - Daily Cash Closing", { format: this.settings.printerType });
+      } else if (typeof this.triggerSystemPrint === "function") {
+        this.triggerSystemPrint((this.settings.shopName || "Shop") + " - Daily Cash Closing");
       } else {
         window.print();
       }
@@ -49086,14 +49262,7 @@ async function renderReports(container) {
         }
 
         const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        await window.App.downloadFileCompat(blob, filename, "text/csv;charset=utf-8;");
         showToast(isBn ? "রিপোর্ট CSV এক্সপোর্ট সম্পন্ন হয়েছে!" : "Report CSV exported successfully!", "success");
       } catch (err) {
         console.error("Export CSV Error:", err);
@@ -52313,15 +52482,13 @@ async function renderReports(container) {
       });
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Filtered_Invoices_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const invCsvName = `Filtered_Invoices_${new Date().toISOString().slice(0, 10)}.csv`;
       const isBn = ((window.App?.currentLang || this.currentLang || "en") === "bn");
-      showToast(isBn ? "ফিল্টারকৃত চালান CSV এক্সপোর্ট হয়েছে 📥" : "Filtered invoices exported to CSV 📥", "success");
+      Promise.resolve(window.App.downloadFileCompat(blob, invCsvName, "text/csv;charset=utf-8;")).then(() => {
+        showToast(isBn ? "ফিল্টারকৃত চালান CSV এক্সপোর্ট হয়েছে 📥" : "Filtered invoices exported to CSV 📥", "success");
+      }).catch(() => {
+        showToast(isBn ? "ফাইল ডাউনলোড করতে সমস্যা হয়েছে" : "Export failed", "error");
+      });
     },
 
     setDueTab(tab) {
@@ -53671,12 +53838,7 @@ async function renderReports(container) {
         }
 
         if (dataUrl) {
-          const a = document.createElement("a");
-          a.href = dataUrl;
-          a.download = `${filePrefix}_${Date.now()}.png`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
+          await window.App.downloadFileCompat(dataUrl, `${filePrefix}_${Date.now()}.png`, "image/png");
           (this.showToast || window.showToast || showToast)(isBn ? "বারকোড ছবি সফলভাবে ডাউনলোড হয়েছে 📥" : "Barcode image downloaded 📥", "success");
         } else {
           throw new Error("Could not capture image");
@@ -54937,17 +55099,29 @@ async function renderReports(container) {
         }
       };
 
+      const isNativePrint = !!(window.App && typeof window.App.isNativeAndroidApk === "function" && window.App.isNativeAndroidApk());
+      if (window.App._activePrintCleanupTimer) {
+        clearTimeout(window.App._activePrintCleanupTimer);
+      }
+
       window.addEventListener("afterprint", cleanUp, { once: true });
-      setTimeout(cleanUp, 30000);
+      window.App._activePrintCleanupTimer = setTimeout(cleanUp, isNativePrint ? 180000 : 30000);
 
       const existingBanner = document.getElementById("iframePrintBridgeBanner");
       if (existingBanner) existingBanner.remove();
 
-      try {
-        window.focus();
-        window.print();
-      } catch (err) {
-        console.warn("Direct window.print() error:", err);
+      if (window.App && typeof window.App.triggerSystemPrint === "function") {
+        window.App.triggerSystemPrint(cleanTitle, {
+          format: printFormat,
+          orientation: orientation
+        });
+      } else {
+        try {
+          window.focus();
+          window.print();
+        } catch (err) {
+          console.warn("Direct window.print() error:", err);
+        }
       }
     };
 
@@ -55720,12 +55894,7 @@ async function renderReports(container) {
         const cleanTitle = rawTitle.replace(/[\/:*?"<>|]/g, "_");
         const canvas = await window.App.captureReceiptCanvas();
         const dataUrl = canvas.toDataURL("image/png");
-        const a = document.createElement("a");
-        a.href = dataUrl;
-        a.download = `${cleanTitle}.png`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        await window.App.downloadFileCompat(dataUrl, `${cleanTitle}.png`, "image/png");
         showToast(_txt("📥 Receipt image saved (PNG)!", "📥 রসিদের স্পষ্ট ছবি (PNG) ডাউনলোড হয়েছে!"), "success");
       } catch (err) {
         console.error("Receipt image download error:", err);
@@ -55740,6 +55909,15 @@ async function renderReports(container) {
         const cleanTitle = rawTitle.replace(/[\/:*?"<>|]/g, "_");
         const canvas = await window.App.captureReceiptCanvas();
         const blob = await new Promise(res => canvas.toBlob(res, "image/png", 1.0));
+        if (window.App && typeof window.App.isNativeAndroidApk === "function" && window.App.isNativeAndroidApk()) {
+          const src = blob || canvas.toDataURL("image/png");
+          await window.App.downloadFileCompat(src, `${cleanTitle}.png`, "image/png", {
+            shareTitle: cleanTitle,
+            autoShare: true
+          });
+          showToast(_txt("📥 Receipt image saved & ready to share!", "📥 রসিদের ছবি সেভ ও শেয়ারের জন্য প্রস্তুত!"), "success");
+          return;
+        }
         if (blob && navigator.share) {
           const file = new File([blob], `${cleanTitle}.png`, { type: "image/png" });
           if (!navigator.canShare || navigator.canShare({ files: [file] })) {
@@ -55766,15 +55944,12 @@ async function renderReports(container) {
       const finalDoc = window.App._lastIsolatedPrintDoc;
       if (!finalDoc || !finalDoc.html) return;
       const blob = new Blob([finalDoc.html], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${finalDoc.title || "Print_Receipt"}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      showToast(_txt("📄 Printable file downloaded! Open it to print.", "📄 প্রিন্টেবল ফাইল ডাউনলোড হয়েছে! এটি ওপেন করলেই প্রিন্টার চালু হবে।"), "success");
+      const outFileName = `${finalDoc.title || "Print_Receipt"}.html`;
+      Promise.resolve(window.App.downloadFileCompat(blob, outFileName, "text/html;charset=utf-8")).then(() => {
+        showToast(_txt("📄 Printable file downloaded! Open it to print.", "📄 প্রিন্টেবল ফাইল ডাউনলোড হয়েছে! এটি ওপেন করলেই প্রিন্টার চালু হবে।"), "success");
+      }).catch(() => {
+        showToast(_txt("Could not save printable file", "প্রিন্টেবল ফাইল সেভ করা যায়নি"), "warning");
+      });
     };
 
     window.App.openIframePrintBridgeModal = function() {
@@ -57439,10 +57614,7 @@ async function renderReports(container) {
         ].join(",") + "\n";
       });
       const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "Purchase_Returns_" + Date.now() + ".csv";
-      link.click();
+      Promise.resolve(window.App.downloadFileCompat(blob, "Purchase_Returns_" + Date.now() + ".csv", "text/csv;charset=utf-8;"));
     };
 
     // 5. SALES RETURNS (বিক্রয় ফেরত চালান)
@@ -58204,10 +58376,7 @@ async function renderReports(container) {
         ].join(",") + "\n";
       });
       const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "Sales_Returns_" + Date.now() + ".csv";
-      link.click();
+      Promise.resolve(window.App.downloadFileCompat(blob, "Sales_Returns_" + Date.now() + ".csv", "text/csv;charset=utf-8;"));
     };
 
     // 6. GLOBAL TRANSACTION EDIT & DELETE
@@ -61311,14 +61480,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
         const csvContent = "﻿" + rows.map(r => r.join(",")).join("\n");
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.setAttribute("href", url);
-        link.setAttribute("download", `Inventory_Valuation_${new Date().toISOString().slice(0, 10)}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        await window.App.downloadFileCompat(blob, `Inventory_Valuation_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8;");
         showToast(_txt("Valuation CSV downloaded successfully!", "ইনভেন্টরি মূল্যায়ন CSV সফলভাবে ডাউনলোড হয়েছে!"), "success");
       } catch (err) {
         console.error("Export Error:", err);
@@ -62143,10 +62305,7 @@ window.App.deletePurchase = async function(purchaseId) {
         ].join(",") + "\n";
       });
       const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "Capital_Transactions_" + Date.now() + ".csv";
-      link.click();
+      Promise.resolve(window.App.downloadFileCompat(blob, "Capital_Transactions_" + Date.now() + ".csv", "text/csv;charset=utf-8;"));
     };
 
     // 8. BATCH FILTER HELPERS (FROM views4.js)
@@ -64126,10 +64285,7 @@ window.App.deletePurchase = async function(purchaseId) {
       });
 
       const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "Audit_Trail_Report_" + Date.now() + ".csv";
-      link.click();
+      await window.App.downloadFileCompat(blob, "Audit_Trail_Report_" + Date.now() + ".csv", "text/csv;charset=utf-8;");
       showToast(isBn ? "📊 অডিট ট্রেইল CSV রিপোর্ট ডাউনলোড হয়েছে!" : "📊 Audit Trail CSV report downloaded!", "success");
     };
 
@@ -64154,10 +64310,7 @@ window.App.deletePurchase = async function(purchaseId) {
 
       const jsonStr = JSON.stringify(bundle, null, 2);
       const blob = new Blob([jsonStr], { type: "application/json" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "Audit_Compliance_Bundle_" + Date.now() + ".json";
-      link.click();
+      await window.App.downloadFileCompat(blob, "Audit_Compliance_Bundle_" + Date.now() + ".json", "application/json");
       showToast(isBn ? "📦 অডিট ডাটা বন্ডল JSON ফাইল ডাউনলোড হয়েছে!" : "📦 Audit Compliance JSON bundle downloaded!", "success");
     };
 
@@ -66924,13 +67077,11 @@ window.App.deletePurchase = async function(purchaseId) {
         csv += `${d},${t},${ref},${party},${notes},${method},${amt},${paid},${due}\n`;
       });
       const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Challans_Vouchers_${new Date().toISOString().split("T")[0]}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("চালান রেজিস্টার CSV এক্সপোর্ট সফল হয়েছে!", "success");
+      Promise.resolve(window.App.downloadFileCompat(blob, `Challans_Vouchers_${new Date().toISOString().split("T")[0]}.csv`, "text/csv;charset=utf-8;")).then(() => {
+        showToast("চালান রেজিস্টার CSV এক্সপোর্ট সফল হয়েছে!", "success");
+      }).catch(() => {
+        showToast("CSV এক্সপোর্ট করতে সমস্যা হয়েছে", "error");
+      });
     };
 
     window.App.printChallanHubRegister = function() {

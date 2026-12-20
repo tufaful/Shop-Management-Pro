@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
+import { isTokenRevokedInDb, pruneExpiredSecurityRecords, revokeTokenInDb } from '../db/sqliteStore.ts';
 
 export interface SessionUser {
   userId: string;
@@ -30,15 +31,8 @@ function getSigningSecret(): string {
   return configured.length >= 16 ? configured : ephemeralSecret;
 }
 
-const revokedTokenJtis = new Map<string, number>();
-
 function pruneRevokedTokens(): void {
-  const nowSec = Math.floor(Date.now() / 1000);
-  for (const [jti, exp] of revokedTokenJtis.entries()) {
-    if (exp <= nowSec) {
-      revokedTokenJtis.delete(jti);
-    }
-  }
+  pruneExpiredSecurityRecords();
 }
 
 export function issueSessionToken(user: { id: string; username: string; role: string }): string {
@@ -83,7 +77,7 @@ export function verifySessionToken(token: string): TokenPayload | null {
     if (!parsed || !parsed.sub || !parsed.jti || !parsed.exp) return null;
     const nowSec = Math.floor(Date.now() / 1000);
     if (parsed.exp <= nowSec) return null;
-    if (revokedTokenJtis.has(parsed.jti)) return null;
+    if (isTokenRevokedInDb(parsed.jti)) return null;
     return parsed;
   } catch {
     return null;
@@ -93,10 +87,8 @@ export function verifySessionToken(token: string): TokenPayload | null {
 export function revokeSessionToken(token: string): void {
   const verified = verifySessionToken(token);
   if (verified) {
-    revokedTokenJtis.set(verified.jti, verified.exp);
-    if (revokedTokenJtis.size > 500) {
-      pruneRevokedTokens();
-    }
+    revokeTokenInDb(verified.jti, verified.exp);
+    pruneRevokedTokens();
   }
 }
 

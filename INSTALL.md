@@ -10,20 +10,22 @@ Choose the setup that best matches your store:
 
 | Setup Option | Best For | Requirements | Data Storage | Guide |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Single-PC Quick Start** | 1 computer, zero installation | Any modern browser | Local Browser (`IndexedDB`) | [Go to Section 1](#1-single-pc-quick-start-offline-browser) |
+| **1. Single-PC Quick Start** | 1 computer, local offline browser | Modern browser (built app or local static server) | Local Browser (`IndexedDB` + Service Worker) | [Go to Section 1](#1-single-pc-quick-start-offline-browser) |
 | **2. Android Mobile App (APK)** | Phone/tablet POS (offline or synced) | Android phone / POS device | On-device `IndexedDB` (or linked `SQLite`) | [Go to Section 2](#2-android-mobile-app-apk-installation) |
 | **3. Shop LAN Multi-Device** | Multiple counter PCs + mobiles on shop Wi-Fi | **Server PC** with Node.js 22.5+ | **Server PC** (`SQLite` file) | [Go to Section 3](#3-shop-lan-multi-device-setup-server-pc--counters--mobiles) |
 | **4. VPS / Website (HTTPS)** | Multi-branch or remote access anywhere | Linux VPS + domain name | **Your VPS** (`SQLite` file) | [Go to Section 4](#4-vps--live-website-hosting-https) |
+| **5. Android Phone Server (Termux, Optional)** | Budget LAN server on a spare Android phone | Android phone + Termux (Node.js 22.5+) | **Host Phone** (`SQLite` file) | [Go to Section 5](#5-android-phone-as-lan-server-termux-optional) |
 
 ---
 
 ## 1. Single-PC Quick Start (Offline Browser)
 
-Ideal if you run a single counter and want to start immediately without installing Node.js or a server:
+Ideal if you run a single counter and want to use offline browser storage (`IndexedDB` + Service Worker cache):
 
-1. Download [`index.html`](index.html) and [`favicon.ico`](favicon.ico) from **[https://github.com/tufaful/Shop-Management-Pro](https://github.com/tufaful/Shop-Management-Pro)**.
-2. Put both files in a folder and double-click `index.html` to launch in Chrome, Edge, Firefox, or Safari.
-3. Complete the **Setup Wizard** and start billing immediately.
+1. Download or clone the repository from **[https://github.com/tufaful/Shop-Management-Pro](https://github.com/tufaful/Shop-Management-Pro)**.
+2. Run `npm install --legacy-peer-deps && npm run build`, then serve the generated `dist/` folder with any local static server (or run `npm start` and open `http://localhost:3000`).
+3. Note: The app shell is now split across `index.html` and `public/` assets (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, and `sw.js`), so opening a lone `index.html` file via `file://` will not load styles, scripts, or the offline Service Worker.
+4. Complete the **Setup Wizard** and start billing—once loaded, the Service Worker keeps the app working offline.
 
 > **Important:** Data stays inside that browser's local **IndexedDB**. Use **Backup & Restore → Encrypted Vault** regularly to save backups outside the browser.
 
@@ -200,35 +202,126 @@ sudo certbot --nginx -d pos.yourshop.com
 
 ---
 
-## 5. Updating Without Losing Data
+## 5. Android Phone as LAN Server (Termux, Optional)
+
+If you do not have a dedicated Server PC or VPS, you can run the full **Node.js + SQLite** server on a spare Android smartphone using **Termux** so other counter PCs and Android APKs on the same Wi-Fi or hotspot can sync in real time.
+
+> **Important:** Treat this as an optional budget setup for local shop Wi-Fi (LAN). For 24/7 commercial uptime or remote multi-branch access, use a **Server PC (Section 3)** or **VPS (Section 4)**.
+
+### Step 1: Install Termux (Do Not Use Play Store)
+Install Termux from an officially maintained source:
+- **[Termux on F-Droid](https://f-droid.org/packages/com.termux/)** *(Recommended)*
+- **[Termux GitHub Releases](https://github.com/termux/termux-app/releases)**
+
+*(Avoid the outdated Google Play Store build, as package updates are broken there.)*
+
+### Step 2: Update Packages & Install Prerequisites
+Open Termux and run:
+```bash
+pkg update && pkg upgrade -y
+pkg install git nodejs-lts -y
+```
+*(Optional: add `sqlite` only if you want the CLI tool for manual database inspection or backups.)*
+
+Verify the installed versions — **`node -v` must be `v22.5.0` or newer** because the server uses Node.js's built-in `node:sqlite` module:
+```bash
+node -v && npm -v && git --version
+```
+
+### Step 3: Clone, Install Dependencies & Build
+```bash
+cd ~
+git clone https://github.com/tufaful/Shop-Management-Pro.git
+cd ~/Shop-Management-Pro
+npm install --legacy-peer-deps
+```
+
+If a modern version of `npm` blocks `esbuild` install scripts during installation, review and approve the listed `esbuild` entries, then rebuild:
+```bash
+npm install-scripts ls
+npm install-scripts approve <listed-esbuild-package>
+npm rebuild esbuild
+```
+*(Example entries look like `esbuild@0.25.12` or `esbuild@0.28.2`, depending on your lockfile. Note that approving scripts updates `package.json` locally—see Section 6 before pulling updates.)*
+
+Build the production frontend bundle (`dist/`):
+```bash
+npm run build
+```
+
+### Step 4: Prevent Android From Stopping the Server
+1. Open **Android Settings → Apps → Termux → Battery** and set it to **Unrestricted / Don't optimize**.
+2. Acquire a wake lock inside Termux before starting the server:
+   ```bash
+   termux-wake-lock
+   ```
+
+### Step 5: Start the Server
+```bash
+cd ~/Shop-Management-Pro
+NODE_ENV=production npm start
+```
+The server listens on port `3000` (`0.0.0.0:3000`) and automatically creates `data/shop_management.sqlite`.
+
+### Step 6: Connect This Phone & Other Shop Devices
+- **On the Host Phone:** Open a browser and visit **`http://localhost:3000`**. Complete the **First-Run Setup Wizard** on first launch.
+- **Find the Host Phone's LAN IP:** Check **Android Settings → Wi-Fi → Connected Network → IP address** (e.g., `192.168.1.55`), or run `ifconfig` / `ip addr` in Termux. *(Reserve a static IP on your router if possible so it stays constant.)*
+- **On Other Counter PCs / Android APKs (Same Wi-Fi or Hotspot):** Open **`http://192.168.1.55:3000`** in a browser, or link the APK via **Pairing QR** / **Settings → Database Storage → Self-Hosted Server URL**.
+
+### Daily Startup & Shutdown
+After initial setup, you do not need to reinstall or rebuild every day:
+- **Start:**
+  ```bash
+  termux-wake-lock
+  cd ~/Shop-Management-Pro
+  NODE_ENV=production npm start
+  ```
+- **Stop:** Press **`CTRL + C`** inside Termux (and optionally run `termux-wake-unlock`).
+
+### Operational Reminders
+- The host phone must stay powered on and connected to the shop Wi-Fi (or act as the shop hotspot).
+- If the host phone is lost, reset, or Termux is uninstalled, local data is lost—back up `data/shop_management.sqlite` regularly and also use **In-App Encrypted Vault** backups.
+
+---
+
+## 6. Updating Without Losing Data
 
 Because `data/` and `.env` are excluded from Git, updating from `https://github.com/tufaful/Shop-Management-Pro` leaves your SQLite database completely untouched:
 
-```bash
-cd Shop-Management-Pro
-git pull origin main
-npm install --legacy-peer-deps
-npm run build
-```
-Then restart the server (`NODE_ENV=production npm start` on Server PC, or `pm2 restart shop-management-pro` on VPS), and install the latest APK release on Android devices.
+1. Stop the running server (`CTRL + C`, or `pm2 stop shop-management-pro` on VPS).
+2. Check for any local changes first (for example, if `npm install-scripts approve` edited `package.json`):
+   ```bash
+   cd Shop-Management-Pro
+   git status
+   ```
+   *(If `package.json` was modified only by `allowScripts`, back up or stash your change before pulling, then re-check after updating.)*
+3. Pull the latest stable code, update dependencies, and rebuild:
+   ```bash
+   git fetch origin
+   git pull --ff-only origin main
+   npm install --legacy-peer-deps
+   npm run build
+   ```
+4. Restart the server (`NODE_ENV=production npm start` on Server PC / Termux, or `pm2 restart shop-management-pro` on VPS), and install the latest APK release on Android devices.
 
 ---
 
-## 6. Daily Backup & Security Checklist
+## 7. Daily Backup & Security Checklist
 
-- **One-File Server Backup:** Regularly copy `data/shop_management.sqlite` to a USB drive or private cloud backup folder.
+- **One-File Server Backup:** Stop the server before manually copying `data/shop_management.sqlite` to a USB drive or private backup folder (or download a live backup from **Settings**).
 - **In-App Encrypted Backups:** Use **Backup & Restore → Encrypted Vault** for password-protected AES-256 backups on offline browsers or phones.
-- **Protect Recovery Utilities:** Keep [`tools/developer_recovery.html`](tools/developer_recovery.html) private—never upload it to public web folders.
-- **Default Login (if Setup Skipped):** See [README.md → Default Login](README.md#-default-login-if-setup-skipped).
-- **Emergency Access Recovery:** See [README.md → Developer Emergency Recovery](README.md#%EF%B8%8F-developer-emergency-recovery).
+- **First-Run Setup & Account Security:** See [README.md → First-Run Setup & Account Security](README.md#-first-run-setup--account-security).
 
 ---
 
-## 7. Quick Troubleshooting
+## 8. Quick Troubleshooting
 
-- **Counter PC or APK cannot reach Server PC:** Confirm both devices are on the same Wi-Fi, verify Server PC's IP (`ipconfig` / `hostname -I`), and ensure TCP port `3000` is allowed in the Server PC firewall.
-- **`node:sqlite` error when starting server:** Check `node -v` and upgrade to **Node.js v22.5 or newer**.
+- **Counter PC or APK cannot reach Server PC / Termux phone:** Confirm all devices are on the same Wi-Fi/hotspot, verify the host IP (`ipconfig` / `hostname -I` / Android Wi-Fi settings), and ensure TCP port `3000` is allowed in the Server PC firewall.
+- **`node:sqlite` error when starting server:** Check `node -v` and upgrade to **Node.js v22.5 or newer** (Node.js 18 and 20 are not supported).
+- **`esbuild` install script blocked or build fails:** Run `npm install-scripts ls`, approve the listed `esbuild` entries, then run `npm rebuild esbuild` and `npm run build`.
+- **Termux server stops when phone screen locks:** Disable Battery Optimization for Termux in Android Settings and run `termux-wake-lock` before `npm start`.
 - **Temporary Wi-Fi outage during billing:** Keep billing normally—offline changes queue safely in IndexedDB and sync to SQLite automatically once the server reconnects.
+- **`git pull --ff-only` rejected:** Run `git status` to inspect local edits (such as `package.json` modified by `allowScripts`) and preserve or resolve them before pulling.
 
 ---
 

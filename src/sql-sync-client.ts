@@ -112,6 +112,7 @@ export interface SelfHostedSyncApi {
   testServerConnection: (rawUrl?: string) => Promise<{ ok: boolean; initialized?: boolean; latestRev?: number; error?: string }>;
   fetchServerStats: () => Promise<{ ok: boolean; stats?: ServerDatabaseStats; error?: string }>;
   downloadServerBackup: () => Promise<{ ok: boolean; blob?: Blob; filename?: string; error?: string }>;
+  requestFactoryReset: () => Promise<{ ok: boolean; error?: string }>;
   fetchLockScreenDirectory: () => Promise<PublicDirectoryUser[]>;
   claimFirstRunSetup: (params: {
     owner: ClaimUserPayload;
@@ -130,6 +131,7 @@ export interface SelfHostedSyncApi {
     name: string;
     role: string;
     status?: string;
+    currentCredential?: string;
     newCredential?: string;
     totpSecret?: string | null;
     twoFactorEnabled?: boolean;
@@ -150,12 +152,43 @@ export interface SelfHostedSyncApi {
 
 // Strictly in-memory session token (never persisted to localStorage or sessionStorage)
 let inMemoryBearerToken: string | null = null;
+let currentSessionRole: string | null = null;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let isFlushing = false;
 let isBootstrapping = false;
 let isPullingChanges = false;
 let pendingPullAgain = false;
 let nextSeq = Date.now();
+
+const WS_CONNECTING = 0;
+const WS_OPEN = 1;
+
+const PRIVILEGED_STORES = new Set<string>([
+  'users',
+  'settings',
+  'auditLogs',
+  'auditLog',
+  'fiscalClosings',
+  'accountingMigrations',
+]);
+
+function isWsOpen(ws: WebSocket | null): ws is WebSocket {
+  if (!ws) return false;
+  const openState = typeof WebSocket !== 'undefined' && typeof WebSocket.OPEN === 'number' ? WebSocket.OPEN : WS_OPEN;
+  return ws.readyState === openState;
+}
+
+function isWsConnectingOrOpen(ws: WebSocket | null): boolean {
+  if (!ws) return false;
+  const connectingState = typeof WebSocket !== 'undefined' && typeof WebSocket.CONNECTING === 'number' ? WebSocket.CONNECTING : WS_CONNECTING;
+  return ws.readyState === connectingState || isWsOpen(ws);
+}
+
+function isPrivilegedSessionRole(role: string | null): boolean {
+  if (!role) return true; // Defer server-side enforcement if role not yet populated
+  const r = role.trim().toLowerCase();
+  return r === 'owner' || r === 'admin';
+}
 
 const clientId = `cli_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
 let syncSocket: WebSocket | null = null;
@@ -273,6 +306,7 @@ function setLastSyncedRev(rev: number): void {
 function handleUnauthorizedSession(): void {
   const hadToken = Boolean(inMemoryBearerToken);
   inMemoryBearerToken = null;
+  currentSessionRole = null;
   disconnectRealtimeSocket();
   if (hadToken) {
     window.App?.updateHeaderUI?.();
@@ -344,6 +378,9 @@ function enqueueOps(newOps: SyncOp[]): void {
 
   const queue = readOutbox();
   for (const op of newOps) {
+    if (!isPrivilegedSessionRole(currentSessionRole) && PRIVILEGED_STORES.has(op.store)) {
+      continue;
+    }
     const stampedOp: SyncOp = { ...op, seq: ++nextSeq };
     if (stampedOp.op === 'clear') {
       for (let i = queue.length - 1; i >= 0; i--) {
@@ -397,6 +434,17 @@ async function flushOutbox(): Promise<void> {
       method: 'POST',
       body: JSON.stringify({ ops: chunk, clientId }),
     });
+    if (res.status === 403) {
+      // Remove restricted ops that this role cannot mutate so valid sales keep syncing
+      const latest = readOutbox();
+      const nonRestricted = latest.filter((op) => !PRIVILEGED_STORES.has(op.store) && op.op !== 'clear');
+      writeOutbox(nonRestricted);
+      console.warn('Sync skipped restricted store mutation for current role.');
+      if (nonRestricted.length > 0 && nonRestricted.length !== latest.length) {
+        scheduleFlush(180);
+      }
+      return;
+    }
     if (!res.ok) {
       throw new Error(`Sync failed (${res.status})`);
     }
@@ -747,7 +795,7 @@ function connectRealtimeSocket(): void {
   if (!wsUrl || !inMemoryBearerToken) return;
   if (typeof navigator !== 'undefined' && !navigator.onLine) return;
 
-  if (syncSocket && (syncSocket.readyState === WebSocket.OPEN || syncSocket.readyState === WebSocket.CONNECTING)) {
+  if (isWsConnectingOrOpen(syncSocket)) {
     return;
   }
 
@@ -855,7 +903,7 @@ function ensureFallbackHeartbeat(): void {
     if (!inMemoryBearerToken || resolveApiBaseUrl() === null) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
 
-    if (syncSocket && syncSocket.readyState === WebSocket.OPEN && socketAuthenticated) {
+    if (isWsOpen(syncSocket) && socketAuthenticated) {
       try {
         syncSocket.send(JSON.stringify({ type: 'ping' }));
       } catch {
@@ -870,7 +918,7 @@ function ensureFallbackHeartbeat(): void {
 
 async function fetchLockScreenDirectory(): Promise<PublicDirectoryUser[]> {
   const base = resolveApiBaseUrl();
-  if (base === null) return [];
+  if (base === null || !inMemoryBearerToken) return [];
 
   try {
     const res = await apiFetch('/api/auth/users');
@@ -929,7 +977,7 @@ const selfHostedSync: SelfHostedSyncApi = {
   },
 
   isRealtimeConnected() {
-    return Boolean(inMemoryBearerToken && syncSocket && syncSocket.readyState === WebSocket.OPEN && socketAuthenticated);
+    return Boolean(inMemoryBearerToken && isWsOpen(syncSocket) && socketAuthenticated);
   },
 
   getLastSyncedRev,
@@ -955,7 +1003,7 @@ const selfHostedSync: SelfHostedSyncApi = {
     return {
       standaloneOffline: resolveApiBaseUrl() === null,
       authenticated: Boolean(inMemoryBearerToken),
-      realtimeConnected: Boolean(inMemoryBearerToken && syncSocket && syncSocket.readyState === WebSocket.OPEN && socketAuthenticated),
+      realtimeConnected: Boolean(inMemoryBearerToken && isWsOpen(syncSocket) && socketAuthenticated),
       lastSyncedRev: getLastSyncedRev(),
       pendingOutboxCount: readOutbox().length,
       serverUrl: getStoredServerUrl(),
@@ -1061,6 +1109,38 @@ const selfHostedSync: SelfHostedSyncApi = {
     }
   },
 
+  async requestFactoryReset() {
+    const base = resolveApiBaseUrl();
+    if (base === null) {
+      return { ok: true };
+    }
+    if (!inMemoryBearerToken) {
+      return { ok: false, error: 'Owner authentication is required for server factory reset' };
+    }
+    try {
+      const res = await apiFetch('/api/system/factory-reset', {
+        method: 'POST',
+        body: JSON.stringify({ confirm: 'FACTORY_RESET' }),
+      });
+      if (!res.ok) {
+        let msg = `Factory reset failed (${res.status})`;
+        try {
+          const data = (await res.json()) as { error?: string };
+          if (data?.error) msg = data.error;
+        } catch {}
+        return { ok: false, error: msg };
+      }
+      setLastSyncedRev(0);
+      writeOutbox([]);
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Unable to reach server for factory reset',
+      };
+    }
+  },
+
   fetchLockScreenDirectory,
 
   async claimFirstRunSetup({ owner, additionalUsers }) {
@@ -1080,6 +1160,7 @@ const selfHostedSync: SelfHostedSyncApi = {
       const data = (await res.json()) as { ok?: boolean; token?: string };
       if (data?.ok && data.token) {
         inMemoryBearerToken = data.token;
+        currentSessionRole = owner.role || 'owner';
         ensureFallbackHeartbeat();
         connectRealtimeSocket();
         setTimeout(() => void flushOutbox(), 200);
@@ -1107,6 +1188,7 @@ const selfHostedSync: SelfHostedSyncApi = {
         const data = (await res.json()) as { token?: string; user?: PublicDirectoryUser };
         if (data?.token) {
           inMemoryBearerToken = data.token;
+          currentSessionRole = data.user?.role || null;
           ensureFallbackHeartbeat();
           connectRealtimeSocket();
           setTimeout(() => void selfHostedSync.syncNow(), 120);
@@ -1164,6 +1246,7 @@ const selfHostedSync: SelfHostedSyncApi = {
     const base = resolveApiBaseUrl();
     const tokenSnapshot = inMemoryBearerToken;
     inMemoryBearerToken = null;
+    currentSessionRole = null;
     disconnectRealtimeSocket();
     if (base !== null && tokenSnapshot) {
       try {

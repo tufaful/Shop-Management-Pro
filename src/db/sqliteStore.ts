@@ -173,6 +173,23 @@ export function getSqliteDb(): DatabaseSync {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS revoked_sessions (
+      jti TEXT PRIMARY KEY,
+      exp_sec INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_revoked_sessions_exp
+      ON revoked_sessions (exp_sec);
+
+    CREATE TABLE IF NOT EXISTS login_rate_limits (
+      bucket_key TEXT PRIMARY KEY,
+      attempt_count INTEGER NOT NULL,
+      reset_at_ms INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_login_rate_limits_reset
+      ON login_rate_limits (reset_at_ms);
   `);
 
   // Safe schema migration for existing SQLite databases: add monotonic revision column `rev`
@@ -273,6 +290,187 @@ export function countAuthUsers(): number {
   const db = getSqliteDb();
   const row = db.prepare('SELECT COUNT(*) AS cnt FROM auth_users').get() as { cnt: number } | undefined;
   return Number(row?.cnt ?? 0);
+}
+
+export function isPrivilegedRole(role: string | undefined): boolean {
+  const r = String(role || '').trim().toLowerCase();
+  return r === 'owner' || r === 'admin';
+}
+
+export const PRIVILEGED_WRITE_STORES = new Set<string>([
+  'users',
+  'settings',
+  'auditLogs',
+  'auditLog',
+  'fiscalClosings',
+  'accountingMigrations',
+]);
+
+export const PROTECTED_CLEAR_STORES = new Set<string>([
+  'users',
+  'settings',
+  'auditLogs',
+  'auditLog',
+  'fiscalClosings',
+  'accountingMigrations',
+  'sales',
+  'saleItems',
+  'purchases',
+  'purchaseItems',
+  'customers',
+  'suppliers',
+  'customerPayments',
+  'supplierPayments',
+  'journalEntries',
+  'generalLedger',
+  'chartOfAccounts',
+  'bankAccounts',
+  'bankTransactions',
+  'cashClosings',
+  'invoices',
+  'income',
+  'expenses',
+  'capital',
+  'fixedAssets',
+  'emiPlans',
+  'vat_ledger',
+  'staffPayroll',
+  'staffAttendance',
+  'staffLeaves',
+  'staffLoans',
+]);
+
+const SENSITIVE_USER_FIELDS = [
+  'passwordHash',
+  'twoFactorSecret',
+  'pin',
+  'hashedPin',
+  'pinSalt',
+  'masterRecoveryKey',
+];
+
+const SENSITIVE_SETTINGS_FIELDS = [
+  'hashedPin',
+  'pinSalt',
+  'masterRecoveryKey',
+];
+
+export function sanitizeRecordForRole(
+  storeName: string,
+  item: Record<string, unknown>,
+  viewerRole?: string,
+  viewerUserId?: string,
+): Record<string, unknown> {
+  if (!item || typeof item !== 'object') return item;
+  if (isPrivilegedRole(viewerRole)) return item;
+
+  if (storeName === 'users') {
+    const recId = String(item['id'] ?? '');
+    const copy: Record<string, unknown> = { ...item };
+    // Never expose other users' password hashes or 2FA secrets to lower-privileged roles
+    if (!viewerUserId || recId !== viewerUserId) {
+      for (const f of SENSITIVE_USER_FIELDS) {
+        if (f in copy) delete copy[f];
+      }
+    } else {
+      // Even for self, remove legacy plaintext pin & master recovery key
+      delete copy['pin'];
+      delete copy['masterRecoveryKey'];
+    }
+    return copy;
+  }
+
+  if (storeName === 'settings') {
+    const copy: Record<string, unknown> = { ...item };
+    for (const f of SENSITIVE_SETTINGS_FIELDS) {
+      if (f in copy) delete copy[f];
+    }
+    return copy;
+  }
+
+  return item;
+}
+
+export function checkSyncOpsAuthorization(
+  ops: SyncOperation[],
+  viewerRole: string,
+): { allowed: boolean; blockedStore?: string; blockedOp?: string } {
+  if (isPrivilegedRole(viewerRole)) {
+    return { allowed: true };
+  }
+  for (const op of ops) {
+    if (PRIVILEGED_WRITE_STORES.has(op.store)) {
+      return { allowed: false, blockedStore: op.store, blockedOp: op.op };
+    }
+    if (op.op === 'clear' && PROTECTED_CLEAR_STORES.has(op.store)) {
+      return { allowed: false, blockedStore: op.store, blockedOp: op.op };
+    }
+  }
+  return { allowed: true };
+}
+
+export function revokeTokenInDb(jti: string, expSec: number): void {
+  if (!jti) return;
+  const db = getSqliteDb();
+  db.prepare(
+    'INSERT OR REPLACE INTO revoked_sessions (jti, exp_sec) VALUES (?, ?)',
+  ).run(jti, Math.floor(expSec));
+}
+
+export function isTokenRevokedInDb(jti: string): boolean {
+  if (!jti) return true;
+  const db = getSqliteDb();
+  const row = db
+    .prepare('SELECT exp_sec FROM revoked_sessions WHERE jti = ? LIMIT 1')
+    .get(jti) as { exp_sec?: number } | undefined;
+  return Boolean(row);
+}
+
+export function checkAndRecordLoginAttempt(
+  bucketKey: string,
+  maxAttempts = 25,
+  windowMs = 5 * 60 * 1000,
+): boolean {
+  const db = getSqliteDb();
+  const now = Date.now();
+  const existing = db
+    .prepare('SELECT attempt_count, reset_at_ms FROM login_rate_limits WHERE bucket_key = ? LIMIT 1')
+    .get(bucketKey) as { attempt_count: number; reset_at_ms: number } | undefined;
+
+  if (!existing || Number(existing.reset_at_ms) <= now) {
+    db.prepare(
+      'INSERT OR REPLACE INTO login_rate_limits (bucket_key, attempt_count, reset_at_ms) VALUES (?, 1, ?)',
+    ).run(bucketKey, now + windowMs);
+    return true;
+  }
+
+  const nextCount = Number(existing.attempt_count) + 1;
+  if (Number(existing.attempt_count) >= maxAttempts) {
+    return false;
+  }
+
+  db.prepare('UPDATE login_rate_limits SET attempt_count = ? WHERE bucket_key = ?').run(
+    nextCount,
+    bucketKey,
+  );
+  return true;
+}
+
+export function clearLoginAttempt(bucketKey: string): void {
+  const db = getSqliteDb();
+  db.prepare('DELETE FROM login_rate_limits WHERE bucket_key = ?').run(bucketKey);
+}
+
+export function pruneExpiredSecurityRecords(): void {
+  const db = getSqliteDb();
+  const nowSec = Math.floor(Date.now() / 1000);
+  const nowMs = Date.now();
+  try {
+    db.prepare('DELETE FROM revoked_sessions WHERE exp_sec <= ?').run(nowSec);
+    db.prepare('DELETE FROM login_rate_limits WHERE reset_at_ms <= ?').run(nowMs);
+  } catch {
+    // ignore cleanup error
+  }
 }
 
 export function listPublicUsers(): PublicAuthUser[] {
@@ -607,7 +805,10 @@ export function applySyncBatch(
   }
 }
 
-export function getBootstrapData(): {
+export function getBootstrapData(
+  viewerRole?: string,
+  viewerUserId?: string,
+): {
   stores: Record<string, Record<string, unknown>[]>;
   tombstones: Record<string, string[]>;
   latestRev: number;
@@ -635,8 +836,9 @@ export function getBootstrapData(): {
     } else {
       try {
         const parsed = JSON.parse(row.payload_json) as Record<string, unknown>;
+        const safeItem = sanitizeRecordForRole(row.store_name, parsed, viewerRole, viewerUserId);
         if (!stores[row.store_name]) stores[row.store_name] = [];
-        stores[row.store_name].push(parsed);
+        stores[row.store_name].push(safeItem);
       } catch {
         // skip corrupted row
       }
@@ -651,7 +853,11 @@ export function getBootstrapData(): {
   };
 }
 
-export function getChangesSince(sinceRev: number): {
+export function getChangesSince(
+  sinceRev: number,
+  viewerRole?: string,
+  viewerUserId?: string,
+): {
   sinceRev: number;
   latestRev: number;
   serverTime: string;
@@ -698,10 +904,11 @@ export function getChangesSince(sinceRev: number): {
     } else {
       try {
         const parsed = JSON.parse(row.payload_json) as Record<string, unknown>;
+        const safeItem = sanitizeRecordForRole(row.store_name, parsed, viewerRole, viewerUserId);
         puts.push({
           store: row.store_name,
           recordId: row.record_id,
-          item: parsed,
+          item: safeItem,
           rev: Number(row.rev),
           serverUpdatedAt: row.server_updated_at,
         });

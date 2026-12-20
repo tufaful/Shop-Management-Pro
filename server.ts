@@ -8,7 +8,10 @@ import { WebSocketServer, WebSocket } from 'ws';
 import {
   ALLOWED_STORES,
   applySyncBatch,
+  checkAndRecordLoginAttempt,
+  checkSyncOpsAuthorization,
   claimFirstRunSetup,
+  clearLoginAttempt,
   countAuthUsers,
   createSqliteBackupBuffer,
   findAuthUser,
@@ -17,7 +20,9 @@ import {
   getLatestRevision,
   getServerDatabaseStats,
   getSqliteDb,
+  isPrivilegedRole,
   listPublicUsers,
+  pruneExpiredSecurityRecords,
   resetSqliteDatabase,
   upsertAuthUser,
   verifyPassword,
@@ -113,22 +118,16 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-// Simple in-memory login rate limiter (brute-force protection)
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
-
+// SQLite-backed login rate limiter (brute-force protection that persists across restarts)
 function checkLoginRateLimit(key: string): boolean {
-  const now = Date.now();
-  const entry = loginAttempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    loginAttempts.set(key, { count: 1, resetAt: now + 5 * 60 * 1000 });
-    return true;
-  }
-  if (entry.count >= 25) {
-    return false;
-  }
-  entry.count += 1;
-  return true;
+  return checkAndRecordLoginAttempt(key, 25, 5 * 60 * 1000);
 }
+
+// Periodically prune expired revoked session tokens and rate-limit buckets
+const securityCleanupInterval = setInterval(() => {
+  pruneExpiredSecurityRecords();
+}, 15 * 60 * 1000);
+securityCleanupInterval.unref();
 
 function sanitizeSyncOps(rawOps: unknown): SyncOperation[] {
   if (!Array.isArray(rawOps)) return [];
@@ -205,9 +204,19 @@ app.get('/api/auth/status', (_req: Request, res: Response) => {
   });
 });
 
-// Factory reset endpoint: clears backend SQLite database for clean zero-state initialization
-app.post('/api/system/factory-reset', (_req: Request, res: Response) => {
+// Factory reset endpoint: strictly owner/admin authenticated with explicit confirmation
+app.post('/api/system/factory-reset', requireAuth, (req: AuthRequest, res: Response) => {
   try {
+    const requester = req.user!;
+    if (!isPrivilegedRole(requester.role)) {
+      res.status(403).json({ error: 'Only owners or admins can perform a factory reset' });
+      return;
+    }
+    const confirmToken = String((req.body as { confirm?: unknown })?.confirm || '').trim();
+    if (confirmToken !== 'FACTORY_RESET') {
+      res.status(400).json({ error: 'Explicit FACTORY_RESET confirmation required' });
+      return;
+    }
     resetSqliteDatabase();
     getSqliteDb();
     broadcastSyncEvent({
@@ -224,12 +233,16 @@ app.post('/api/system/factory-reset', (_req: Request, res: Response) => {
   }
 });
 
-// Public lock-screen directory: only non-sensitive display labels, never hashes or 2FA secrets
-app.get('/api/auth/users', (_req: Request, res: Response) => {
+// Authenticated user directory: never exposes accounts to unauthenticated callers
+app.get('/api/auth/users', requireAuth, (req: AuthRequest, res: Response) => {
   const users = listPublicUsers();
+  const requester = req.user!;
+  const visibleUsers = isPrivilegedRole(requester.role)
+    ? users
+    : users.filter((u) => u.id === requester.userId);
   res.status(200).json({
     initialized: users.length > 0,
-    users,
+    users: visibleUsers,
   });
 });
 
@@ -259,8 +272,8 @@ app.post('/api/auth/claim-setup', (req: Request, res: Response) => {
       initialOps?: unknown;
     };
 
-    if (!body?.owner?.username || !body.owner.credential || String(body.owner.credential).trim().length < 2) {
-      res.status(400).json({ error: 'Valid owner username and credential are required' });
+    if (!body?.owner?.username || !body.owner.credential || String(body.owner.credential).trim().length < 4) {
+      res.status(400).json({ error: 'Valid owner username and credential (minimum 4 characters) are required' });
       return;
     }
 
@@ -377,7 +390,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     }
 
     // Clear rate-limit bucket on successful login
-    loginAttempts.delete(rateKey);
+    clearLoginAttempt(rateKey);
 
     const token = issueSessionToken({
       id: user.user_id,
@@ -419,6 +432,7 @@ app.post('/api/auth/sync-users', requireAuth, (req: AuthRequest, res: Response) 
         name?: string;
         role?: string;
         status?: string;
+        currentCredential?: string;
         newCredential?: string;
         totpSecret?: string | null;
         twoFactorEnabled?: boolean;
@@ -432,12 +446,38 @@ app.post('/api/auth/sync-users', requireAuth, (req: AuthRequest, res: Response) 
     }
 
     const requester = req.user!;
-    const isAdminOrOwner = requester.role === 'owner' || requester.role === 'admin';
+    const isAdminOrOwner = isPrivilegedRole(requester.role);
     const isSelf = requester.userId === u.userId;
 
     if (!isAdminOrOwner && !isSelf) {
       res.status(403).json({ error: 'Only owners or admins can manage other user accounts' });
       return;
+    }
+
+    const cleanNewCred = typeof u.newCredential === 'string' && u.newCredential.trim() ? u.newCredential.trim() : undefined;
+    if (cleanNewCred && cleanNewCred.length < 4) {
+      res.status(400).json({ error: 'New PIN/Password must be at least 4 characters long' });
+      return;
+    }
+
+    const changingSecurityFields =
+      Boolean(cleanNewCred) ||
+      u.totpSecret !== undefined ||
+      u.twoFactorEnabled !== undefined;
+
+    if (!isAdminOrOwner && isSelf && changingSecurityFields) {
+      const currentCred = typeof u.currentCredential === 'string' ? u.currentCredential.trim() : '';
+      const existingRow = findAuthUser(requester.userId, requester.username);
+      if (!existingRow || !currentCred) {
+        res.status(403).json({ error: 'Current PIN/Password or OTP is required to change security settings' });
+        return;
+      }
+      const passOk = verifyPassword(currentCred, existingRow.password_salt, existingRow.password_hash);
+      const otpOk = !passOk && existingRow.two_factor_enabled === 1 && verifyTotp(existingRow.totp_secret, currentCred);
+      if (!passOk && !otpOk) {
+        res.status(403).json({ error: 'Current credential verification failed' });
+        return;
+      }
     }
 
     const saved = upsertAuthUser({
@@ -446,7 +486,7 @@ app.post('/api/auth/sync-users', requireAuth, (req: AuthRequest, res: Response) 
       name: String(u.name).trim(),
       role: isAdminOrOwner ? String(u.role || 'cashier').trim() : requester.role,
       status: isAdminOrOwner ? String(u.status || 'active').trim() : 'active',
-      newCredential: typeof u.newCredential === 'string' && u.newCredential.trim() ? u.newCredential.trim() : undefined,
+      newCredential: cleanNewCred,
       totpSecret: u.totpSecret,
       twoFactorEnabled: u.twoFactorEnabled,
     });
@@ -464,9 +504,9 @@ app.post('/api/auth/sync-users', requireAuth, (req: AuthRequest, res: Response) 
   }
 });
 
-app.get('/api/sync/bootstrap', requireAuth, (_req: AuthRequest, res: Response) => {
+app.get('/api/sync/bootstrap', requireAuth, (req: AuthRequest, res: Response) => {
   try {
-    const data = getBootstrapData();
+    const data = getBootstrapData(req.user!.role, req.user!.userId);
     res.status(200).json(data);
   } catch (error: unknown) {
     console.error('Bootstrap sync route failed:', error);
@@ -479,7 +519,7 @@ app.get('/api/sync/changes', requireAuth, (req: AuthRequest, res: Response) => {
   try {
     const rawSince = Number(req.query['since'] ?? 0);
     const sinceRev = Number.isFinite(rawSince) && rawSince >= 0 ? Math.floor(rawSince) : 0;
-    const data = getChangesSince(sinceRev);
+    const data = getChangesSince(sinceRev, req.user!.role, req.user!.userId);
     res.status(200).json(data);
   } catch (error: unknown) {
     console.error('Changes sync route failed:', error);
@@ -544,6 +584,13 @@ app.post('/api/sync/batch', requireAuth, (req: AuthRequest, res: Response) => {
     }
 
     const sanitizedOps = sanitizeSyncOps(body.ops);
+    const authCheck = checkSyncOpsAuthorization(sanitizedOps, req.user!.role);
+    if (!authCheck.allowed) {
+      res.status(403).json({
+        error: `Insufficient permissions to ${authCheck.blockedOp} store '${authCheck.blockedStore}'`,
+      });
+      return;
+    }
     const result = applySyncBatch(req.user!.userId, sanitizedOps);
     const sourceClientId =
       typeof body.clientId === 'string' && body.clientId.trim().length <= 64
@@ -575,6 +622,14 @@ const indexPath = path.join(distPath, 'index.html');
 async function startServer() {
   const isDev = process.env.NODE_ENV !== 'production';
 
+  // Ensure Service Worker always receives proper MIME and no-cache headers
+  app.use('/sw.js', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Service-Worker-Allowed', '/');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    next();
+  });
+
   if (!isDev && fs.existsSync(distPath)) {
     app.use(
       express.static(distPath, {
@@ -599,6 +654,8 @@ async function startServer() {
       },
       appType: 'spa',
     });
+    // Serve public/ directly so newly created static files work when Vite watch is disabled
+    app.use(express.static(path.resolve(__dirname, 'public'), { index: false }));
     app.use(vite.middlewares);
   }
 

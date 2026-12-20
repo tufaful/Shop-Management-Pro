@@ -16,7 +16,7 @@
 Unlike subscription-based cloud POS systems that lock your records on third-party servers, **Shop Management Pro gives you 100% ownership with zero external dependencies**:
 
 - **Zero External Cloud or Monthly Fees:** Never depends on Google, Firebase, external databases, or recurring SaaS licenses.
-- **Run Offline or Self-Host Anywhere:** Use standalone on a single browser (`index.html`) or Android APK (**IndexedDB**), or host on your own **Server PC (Shop LAN)** or **Linux VPS (HTTPS)** using the built-in **SQLite** database for real-time multi-device synchronization.
+- **Run Offline or Self-Host Anywhere:** Use offline on a single browser (built app shell + Service Worker) or Android APK (**IndexedDB**), or host on your own **Server PC (Shop LAN)** or **Linux VPS (HTTPS)** using the built-in **SQLite** database for real-time multi-device synchronization.
 - **Smart QR Pairing & Direct Server Link:** Instantly link new Android APK installs or counter browsers to your shop server by scanning a **Pairing QR Code** or entering your server address.
 - **Live SQLite Telemetry & Database Dashboard:** Monitor database disk size (WAL engine), sync revisions, active records, tombstones, connected clients, and download encrypted server SQLite backups directly from Settings.
 - **Uninterrupted Counter Speed:** Sub-millisecond local IndexedDB reads/writes with background outbox sync keep billing instant even when Wi-Fi flickers.
@@ -35,7 +35,6 @@ Unlike subscription-based cloud POS systems that lock your records on third-part
 | **Download Android APK (Pre-built)** | [GitHub Releases](https://github.com/tufaful/Shop-Management-Pro/releases) |
 | **GitHub Repository** | [https://github.com/tufaful/Shop-Management-Pro](https://github.com/tufaful/Shop-Management-Pro) |
 | **Live Web Demo** | [https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/) |
-| **Developer Recovery Utility** | [tools/developer_recovery.html](tools/developer_recovery.html) |
 | **Support Email & WhatsApp** | [tufaful.inbox@gmail.com](mailto:tufaful.inbox@gmail.com) · [WhatsApp](https://wa.me/tufaful) |
 
 ### 🧭 Which Setup Should You Use?
@@ -46,6 +45,7 @@ Unlike subscription-based cloud POS systems that lock your records on third-part
 | **2. Android Mobile App (APK)** | Mobile POS with Pairing QR / LAN sync | Device `IndexedDB` (or synced `SQLite`) | [INSTALL.md → Section 2](INSTALL.md#2-android-mobile-app-apk-installation) |
 | **3. Shop LAN Multi-Device** | Multiple counter PCs + phones on shop Wi-Fi | **Server PC** local `SQLite` | [INSTALL.md → Section 3](INSTALL.md#3-shop-lan-multi-device-setup-server-pc--counters--mobiles) |
 | **4. VPS / Website Domain (HTTPS)** | Multi-branch or remote access via custom URL | **Your VPS** local `SQLite` | [INSTALL.md → Section 4](INSTALL.md#4-vps--live-website-hosting-https) |
+| **5. Android Phone Server (Termux)** | Budget LAN server on a spare Android phone | **Host Phone** local `SQLite` | [INSTALL.md → Section 5](INSTALL.md#5-android-phone-as-lan-server-termux-optional) |
 
 ---
 
@@ -60,8 +60,7 @@ Unlike subscription-based cloud POS systems that lock your records on third-part
 - [🖨️ Multi-Format Thermal & Invoice Print Engine](#️-multi-format-thermal--invoice-print-engine)
 - [🛠 Technical Stack & Architecture](#-technical-stack--architecture)
 - [📁 Repository Structure](#-repository-structure)
-- [🔑 Default Login (If Setup Skipped)](#-default-login-if-setup-skipped)
-- [🛠️ Developer Emergency Recovery](#️-developer-emergency-recovery)
+- [🔑 First-Run Setup & Account Security](#-first-run-setup--account-security)
 - [⌨️ Keyboard Shortcuts Guide](#️-keyboard-shortcuts-guide)
 - [🤝 Support & Contact](#-support--contact)
 - [🛡 License](#-license)
@@ -165,11 +164,11 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 ## 🛠 Technical Stack & Architecture
 
-- **Frontend Core:** Modular HTML5/CSS3/JS application (`index.html`) paired with a lightweight Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
-- **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, and atomic `BEGIN IMMEDIATE` multi-store commits.
+- **Frontend Core:** Lightweight `index.html` shell paired with split static assets in `public/` (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, and offline Service Worker `sw.js`) plus a Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
+- **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, role-aware sync sanitization, and atomic `BEGIN IMMEDIATE` multi-store commits.
 - **Real-Time WebSocket Sync:** Instant live multi-device synchronization via `/ws/sync` with fallback polling, auto-reconnect, and optional remote update toasts.
-- **Zero-Dependency Auth & Session Security:** Server-salted `scrypt` password hashing, timing-safe checks, RFC 6238 2FA TOTP verification, and HMAC-SHA256 Bearer session tokens held strictly in client memory.
-- **Offline-First Resilience:** Local browser **IndexedDB** with write-through in-memory caching and persistent mutation outbox synchronization for uninterrupted offline operation.
+- **Zero-Dependency Auth & Session Security:** Server-salted `scrypt` password hashing, timing-safe checks, RFC 6238 2FA TOTP verification, HMAC-SHA256 Bearer session tokens held in client memory, and **SQLite-persisted session revocation and login rate limiting**.
+- **Offline-First Resilience:** Local browser **IndexedDB** with write-through caching, **Service Worker app-shell precaching (`public/sw.js`)**, and persistent mutation outbox synchronization for uninterrupted offline operation.
 - **Dual-Mode Android APK & Pairing:** Capacitor 7 Android app supporting direct server connection via URL or scanned Pairing QR codes.
 
 ---
@@ -178,27 +177,27 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 ```text
 Shop-Management-Pro/
-├── index.html                          # Core offline-first application (35+ modules + onboarding)
+├── index.html                          # Lightweight app shell & boot loader (loads split public/ assets)
 ├── server.ts                           # Self-hosted Express server (auth + WS sync + stats & backup)
 ├── src/
-│   ├── db/sqliteStore.ts               # Built-in Node.js SQLite (WAL) store & telemetry
-│   ├── middleware/selfAuth.ts          # In-memory HMAC session token verification & revocation
+│   ├── db/sqliteStore.ts               # Built-in Node.js SQLite (WAL) store, RBAC guards & telemetry
+│   ├── middleware/selfAuth.ts          # HMAC session verification with SQLite-backed token revocation
 │   └── sql-sync-client.ts              # Offline outbox + WebSocket real-time sync client
-├── favicon.ico                         # Application icon
+├── public/                             # styles.css, qr-lib.js, app-core.js, icon.svg & sw.js (offline SW)
 ├── package.json & vite.config.ts       # Build scripts & Vite configuration
 ├── .env.example                        # Server database path & origin configuration template
 ├── capacitor.config.json               # Capacitor 7 Android wrapper configuration
 ├── INSTALL.md                          # Complete setup, LAN, VPS, APK & pairing QR guide
+├── SUGGESTIONS.md                      # Improvement & roadmap suggestions
 ├── LICENSE                             # GNU General Public License v3.0 (GPL-3.0)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/                 # Bug report & feature request templates
 │   └── workflows/
-│       └── build-apk.yml               # Automated GitHub Actions Android APK workflow
-├── docs/
-│   ├── suggestion.md                   # Architecture reference notes
-│   └── screenshots/                    # 20 live application screenshots
-└── tools/
-    └── developer_recovery.html         # Offline Challenge-Response Emergency Recovery Tool
+│       ├── build-apk.yml               # Automated GitHub Actions Android APK workflow
+│       └── ci.yml                      # Continuous integration check workflow
+└── docs/
+    ├── suggestion.md                   # Architecture reference notes
+    └── screenshots/                    # 19 live application screenshots
 ```
 
 ---
@@ -208,24 +207,10 @@ Shop-Management-Pro/
 When you launch **Shop Management Pro** for the first time, the **First-Run Setup Wizard** gives you two clear paths on Step 1:
 
 1. **Create New Store (Offline / Local Setup):** Set your Owner name, username (default `admin`), and password or PIN. The Setup Wizard guides you through language, store identity, and business presets.
-2. **Connect to Existing Server (Direct Server Link):** Enter your self-hosted server URL or tap **Scan QR** to scan the **Pairing QR Code** from your main PC. Once connected, staff accounts load instantly onto the Login Screen.
+2. **Connect to Existing Server (Direct Server Link):** Enter your self-hosted server URL or tap **Scan QR** to scan the **Pairing QR Code** from your main PC. Then sign in on the Lock Screen by typing your username and password/PIN (or 6-digit 2FA OTP).
 3. **Lock Screen Server Switch:** Use the **Server Connection** button right on the Lock Screen to switch servers or switch to standalone offline mode anytime before logging in.
 
-> **Security Notice:** All user passwords and PINs are securely salted and hashed via Node.js `scrypt` and client-side PBKDF2/SHA-256. Plaintext credentials are never saved.
-
----
-
-## 🛠️ Developer Emergency Recovery
-
-If a store owner loses **both** their password/PIN and 2FA Authenticator access, [`tools/developer_recovery.html`](tools/developer_recovery.html) provides an offline **Challenge-Response Recovery System** without wiping business data.
-
-![Developer Recovery Tool](docs/screenshots/20-developer-recovery.png)
-
-1. On the **Lock Screen**, open **Forgot Password? → Developer Rescue** to copy the dynamic **Challenge Code** (`CHL-XXXX-XXXX`).
-2. Open [`tools/developer_recovery.html`](tools/developer_recovery.html) privately on a support machine and generate the matching **Master Rescue Token** (`REC-XXXX-XXXX`).
-3. Enter the token and a new password in the app to restore owner access while keeping all store records intact.
-
-> ⚠️ **Production Security Warning:** Never host `tools/developer_recovery.html` on public servers or include it in distributed APK builds.
+> **Security Notice:** All user passwords and PINs are securely salted and hashed via Node.js `scrypt` and client-side PBKDF2/SHA-256. Plaintext credentials are never saved, and public user directory listing is disabled for privacy. If an account forgets its password with 2FA enabled, reset it using a 6-digit Authenticator OTP code.
 
 ---
 
@@ -238,7 +223,6 @@ If a store owner loses **both** their password/PIN and 2FA Authenticator access,
 | **`F8`** | Quick Checkout | Open POS checkout modal |
 | **`Alt + M`** | Navigation Menu | Open navigation drawer |
 | **`Alt + L`** | Toggle Language | Switch between English 🇬🇧 and Bengali (বাংলা) 🇧🇩 |
-| **`Ctrl + Alt + Shift + D`** | Developer Recovery | Launch recovery utility shortcut |
 | **`ESC`** | Close Modal | Dismiss active dialog or print preview |
 
 ---

@@ -71,7 +71,6 @@ jobs:
           rm -rf www
           mkdir -p www
           cp -r dist/. www/
-          cp -f favicon.ico www/
 
       - name: Install Capacitor & Generate Android Project
         run: |

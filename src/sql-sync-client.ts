@@ -110,6 +110,8 @@ export interface SelfHostedSyncApi {
   };
   setServerUrl: (rawUrl: string) => { ok: boolean; normalized: string; error?: string };
   testServerConnection: (rawUrl?: string) => Promise<{ ok: boolean; initialized?: boolean; latestRev?: number; error?: string }>;
+  testNetworkThermalPrinter: (host: string, port?: number) => Promise<{ ok: boolean; host?: string; port?: number; error?: string }>;
+  sendNetworkThermalPrint: (host: string, port: number, dataBase64: string) => Promise<{ ok: boolean; bytesSent?: number; host?: string; port?: number; error?: string }>;
   fetchServerStats: () => Promise<{ ok: boolean; stats?: ServerDatabaseStats; error?: string }>;
   downloadServerBackup: () => Promise<{ ok: boolean; blob?: Blob; filename?: string; error?: string }>;
   requestFactoryReset: () => Promise<{ ok: boolean; error?: string }>;
@@ -1334,6 +1336,36 @@ const selfHostedSync: SelfHostedSyncApi = {
     await flushOutbox();
     await bootstrapFromServer();
     connectRealtimeSocket();
+  },
+  async testNetworkThermalPrinter(host: string, port = 9100) {
+    try {
+      const res = await apiFetch('/api/printer/network-test', {
+        method: 'POST',
+        body: JSON.stringify({ host, port }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; host?: string; port?: number; error?: string };
+      if (!res.ok || !json.ok) {
+        return { ok: false, error: json.error || `HTTP ${res.status}` };
+      }
+      return { ok: true, host: json.host, port: json.port };
+    } catch (err: unknown) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Network printer test failed' };
+    }
+  },
+  async sendNetworkThermalPrint(host: string, port: number, dataBase64: string) {
+    try {
+      const res = await apiFetch('/api/printer/network-print', {
+        method: 'POST',
+        body: JSON.stringify({ host, port, dataBase64 }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; bytesSent?: number; host?: string; port?: number; error?: string };
+      if (!res.ok || !json.ok) {
+        return { ok: false, error: json.error || `HTTP ${res.status}` };
+      }
+      return { ok: true, bytesSent: json.bytesSent, host: json.host, port: json.port };
+    } catch (err: unknown) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Network print failed' };
+    }
   },
 };
 

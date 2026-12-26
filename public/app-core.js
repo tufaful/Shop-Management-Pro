@@ -17490,43 +17490,42 @@ async function renderReports(container) {
                   </div>
                 </div>
 
-                <!-- Direct USB, Bluetooth & Serial Thermal Printer Setup inside Invoice & Print Settings -->
-                <div id="settingsThermalPrinterBox" style="margin-top:16px; padding:14px 16px; border-radius:10px; border:1px solid rgba(15, 118, 110, 0.28); background:linear-gradient(135deg, rgba(15, 118, 110, 0.05), rgba(16,185,129,0.05));">
+                <!-- Direct USB, Bluetooth, Serial, LAN & Android Thermal Printer Setup inside Invoice & Print Settings -->
+                <div id="settingsThermalPrinterBox" style="margin-top:16px; padding:14px 16px; border-radius:10px; border:1px solid rgba(15, 118, 110, 0.28); background:rgba(15, 118, 110, 0.04);">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                     <div>
                       <div style="font-weight:700; font-size:14px; color:var(--primary); display:flex; align-items:center; gap:6px;">
-                        <span>🖨️</span>
-                        <span>${isBn ? 'ডিরেক্ট USB, Bluetooth ও Serial থার্মাল প্রিন্টার সংযোগ (ESC/POS)' : 'Direct USB, Bluetooth & Serial Thermal Printer (ESC/POS)'}</span>
+                        <span>${isBn ? 'ডিরেক্ট USB, Bluetooth, Serial ও LAN থার্মাল প্রিন্টার (ESC/POS)' : 'Direct USB, Bluetooth, Serial & LAN Thermal Printer (ESC/POS)'}</span>
                       </div>
                       <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
-                        ${isBn ? 'ব্রাউজারের প্রিন্ট ডায়ালগ ছাড়াই সরাসরি এক ক্লিকে ৫৮ মিমি / ৮০ মিমি পকেট ব্লুটুথ বা USB রিসিট প্রিন্টারে বাংলা ও ইংরেজি প্রিন্ট করুন।' : 'Print Bengali & English receipts directly in 1 click without browser print dialog.'}
+                        ${isBn ? 'ব্রাউজারের প্রিন্ট ডায়ালগ ছাড়াই USB, Bluetooth, Serial/COM, Wi-Fi/LAN (9100) বা Android APK দিয়ে ৫৮/৮০ মিমি বাংলা, লোগো ও QR রসিদ প্রিন্ট করুন।' : 'Print 58mm/80mm receipts with Bengali text, logo & QR directly via USB, Bluetooth, Serial/COM, LAN (9100), or Android APK.'}
                       </div>
                     </div>
                     <span id="settingsThermalStatusBadge" class="badge ${(window.App.isDirectThermalPrinterConnected && window.App.isDirectThermalPrinterConnected()) ? 'bg-success-lt c-success' : 'bg-neutral-lt'}" style="font-size:11.5px; font-weight:700; padding:4px 10px;">
                       ${(window.App.isDirectThermalPrinterConnected && window.App.isDirectThermalPrinterConnected())
-                        ? `🟢 ${isBn ? 'সংযুক্ত:' : 'Connected:'} ${escapeHtml(window.App.thermalPrinterConn?.deviceName || 'POS Printer')} (${(window.App.thermalPrinterConn?.type || '').toUpperCase()})`
-                        : (isBn ? '⚪ সংযুক্ত নয়' : '⚪ Not Connected')}
+                        ? `${isBn ? 'সংযুক্ত:' : 'Connected:'} ${escapeHtml(window.App.thermalPrinterConn?.deviceName || 'POS Printer')} (${(window.App.thermalPrinterConn?.type || '').toUpperCase()})`
+                        : (isBn ? 'সংযুক্ত নয়' : 'Not Connected')}
                     </span>
                   </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; background:var(--bg-surface);" onclick="App.connectUsbThermalPrinter(true)">
-                      🔌 ${isBn ? 'USB প্রিন্টার সংযোগ' : 'Connect USB'}
+                      ${isBn ? 'USB প্রিন্টার' : 'Connect USB'}
                     </button>
                     <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; background:var(--bg-surface);" onclick="App.connectBluetoothThermalPrinter(true)">
-                      📶 ${isBn ? 'Bluetooth প্রিন্টার সংযোগ' : 'Connect Bluetooth'}
+                      ${isBn ? 'Bluetooth প্রিন্টার' : 'Connect Bluetooth'}
                     </button>
                     <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; background:var(--bg-surface);" onclick="App.connectSerialThermalPrinter(true)">
-                      🖥️ ${isBn ? 'Serial/COM পোর্ট' : 'Connect Serial'}
+                      ${isBn ? 'Serial/COM পোর্ট' : 'Connect Serial'}
                     </button>
                     <button type="button" class="btn btn-sm btn-outline" style="font-weight:700; background:var(--bg-surface);" onclick="App.openThermalPrinterModal()">
-                      ⚙️ ${isBn ? 'ESC/POS সেটআপ ও কনফিগ' : 'ESC/POS Config'}
+                      ${isBn ? 'LAN (9100) ও সেটআপ' : 'LAN (9100) & Config'}
                     </button>
                     <button type="button" class="btn btn-sm btn-primary" style="font-weight:700;" onclick="App.executeDirectEscPosPrint('TEST_PRINT')">
-                      ⚡ ${isBn ? 'টেস্ট রিসিট প্রিন্ট করুন' : 'Test Direct Print'}
+                      ${isBn ? 'টেস্ট প্রিন্ট' : 'Test Direct Print'}
                     </button>
                     ${(window.App.isDirectThermalPrinterConnected && window.App.isDirectThermalPrinterConnected()) ? `
                       <button type="button" class="btn btn-sm btn-outline c-danger" style="font-weight:700; background:var(--bg-surface);" onclick="App.disconnectThermalPrinter(true)">
-                        ✕ ${isBn ? 'সংযোগ বিচ্ছিন্ন' : 'Disconnect'}
+                        ${isBn ? 'সংযোগ বিচ্ছিন্ন' : 'Disconnect'}
                       </button>
                     ` : ""}
                   </div>
@@ -63326,17 +63325,50 @@ window.App.deletePurchase = async function(purchaseId) {
     };
 
     // ============================================================================
-    // 7. WEBUSB, WEBBLUETOOTH & WEBSERIAL ESC/POS DIRECT THERMAL PRINTER ENGINE
+    // 7. UNIFIED ESC/POS DIRECT THERMAL PRINTER ENGINE
+    // Supports: WebUSB, WebBluetooth (BLE), WebSerial/COM, LAN/Wi-Fi TCP (9100),
+    // and Android Native Bridge (Bluetooth Classic SPP + USB OTG).
     // ============================================================================
+    window.App._escPosBytesToBase64 = function(bytes) {
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    };
+
+    window.App.hasAndroidThermalBridge = function() {
+      try {
+        return typeof window !== "undefined" && !!(window.AndroidThermalBridge && typeof window.AndroidThermalBridge.writeBase64 === "function");
+      } catch (_) {
+        return false;
+      }
+    };
+
     window.App.loadThermalPrinterConfig = function() {
       const defaults = {
         paperWidthMm: 80, // 58 | 80
-        printMode: "raster", // 'raster' (Bengali + Graphics 100% support) | 'text' (Fast ASCII)
+        printMode: "raster", // 'raster' (Bengali + Logo + QR) | 'text' (Fast ASCII)
         autoCut: true,
         openCashDrawer: false,
         autoPrintOnPosSale: false,
+        includeImages: true,
         feedLines: 3,
-        baudRate: 9600
+        baudRate: 9600,
+        networkHost: "",
+        networkPort: 9100,
+        lastConnType: "",
+        lastUsbVendorId: null,
+        lastUsbProductId: null,
+        lastUsbName: "",
+        lastSerialVendorId: null,
+        lastSerialProductId: null,
+        lastAndroidBtAddress: "",
+        lastAndroidBtName: "",
+        lastAndroidUsbVendorId: null,
+        lastAndroidUsbProductId: null,
+        lastAndroidUsbName: ""
       };
       try {
         const raw = localStorage.getItem("smp_escpos_printer_config");
@@ -63344,7 +63376,9 @@ window.App.deletePurchase = async function(purchaseId) {
           const parsed = JSON.parse(raw);
           return { ...defaults, ...parsed };
         }
-      } catch (_) {}
+      } catch (err) {
+        console.warn("Could not read thermal printer config:", err);
+      }
       return defaults;
     };
 
@@ -63354,33 +63388,58 @@ window.App.deletePurchase = async function(purchaseId) {
       this.thermalPrinterConfig = updated;
       try {
         localStorage.setItem("smp_escpos_printer_config", JSON.stringify(updated));
-      } catch (_) {}
+      } catch (err) {
+        console.warn("Could not persist thermal printer config:", err);
+      }
       return updated;
     };
 
     window.App.thermalPrinterConfig = window.App.loadThermalPrinterConfig();
 
     window.App.thermalPrinterConn = {
-      type: null, // 'usb' | 'bluetooth' | 'serial'
+      type: null, // 'usb' | 'bluetooth' | 'serial' | 'network' | 'android-bt' | 'android-usb'
       deviceName: "",
       usbDevice: null,
       usbInterface: 0,
       usbEndpoint: 1,
       btDevice: null,
       btCharacteristic: null,
-      serialPort: null
+      serialPort: null,
+      networkHost: "",
+      networkPort: 9100,
+      androidAddress: ""
     };
 
     window.App._pendingEscPosReceiptText = "";
+    window.App._pendingEscPosReceiptItems = null;
     window.App._returnToPrintPreviewState = null;
 
     window.App.isDirectThermalPrinterConnected = function() {
       const conn = this.thermalPrinterConn;
       if (!conn || !conn.type) return false;
-      if (conn.type === "usb" && conn.usbDevice && conn.usbDevice.opened) return true;
-      if (conn.type === "bluetooth" && conn.btCharacteristic && conn.btDevice?.gatt?.connected) return true;
-      if (conn.type === "serial" && conn.serialPort && conn.serialPort.writable) return true;
-      return !!(conn.usbDevice || conn.btCharacteristic || conn.serialPort);
+      if (conn.type === "usb") {
+        return !!(conn.usbDevice && conn.usbDevice.opened === true);
+      }
+      if (conn.type === "bluetooth") {
+        return !!(conn.btCharacteristic && conn.btDevice && conn.btDevice.gatt && conn.btDevice.gatt.connected === true);
+      }
+      if (conn.type === "serial") {
+        return !!(conn.serialPort && conn.serialPort.writable);
+      }
+      if (conn.type === "network") {
+        return !!(conn.networkHost && /^(\d{1,3}\.){3}\d{1,3}$/.test(conn.networkHost));
+      }
+      if (conn.type === "android-bt" || conn.type === "android-usb") {
+        if (!this.hasAndroidThermalBridge()) return false;
+        try {
+          if (typeof window.AndroidThermalBridge.getStatus === "function") {
+            const st = JSON.parse(window.AndroidThermalBridge.getStatus() || "{}");
+            return !!st.connected;
+          }
+        } catch (_) {}
+        return !!conn.deviceName;
+      }
+      return false;
     };
 
     window.App.syncThermalPrinterStateFlags = function() {
@@ -63389,142 +63448,254 @@ window.App.deletePurchase = async function(purchaseId) {
       this._btPrinterCharacteristic = conn.btCharacteristic || null;
       this._serialPrinterPort = conn.serialPort || null;
 
-      // Refresh Settings badge if currently on Settings view
       const badge = document.getElementById("settingsThermalStatusBadge");
       if (badge) {
         const isBn = ((window.App?.currentLang || "en") === "bn");
         const connected = this.isDirectThermalPrinterConnected();
+        const typeLabel = (conn.type || "").toUpperCase().replace("-", " ");
         badge.className = `badge ${connected ? "bg-success-lt c-success" : "bg-neutral-lt"}`;
-        badge.innerHTML = connected
-          ? `🟢 ${isBn ? "সংযুক্ত:" : "Connected:"} ${escapeHtml(conn.deviceName || "POS Printer")} (${(conn.type || "").toUpperCase()})`
-          : (isBn ? "⚪ সংযুক্ত নয়" : "⚪ Not Connected");
+        badge.textContent = connected
+          ? `${isBn ? "সংযুক্ত:" : "Connected:"} ${conn.deviceName || "POS Printer"} (${typeLabel})`
+          : (isBn ? "সংযুক্ত নয়" : "Not Connected");
+      }
+    };
+
+    window.App._capturePendingEscPosFromDom = function(paperEl) {
+      if (!paperEl) return;
+      const cfgNow = this.loadThermalPrinterConfig();
+      const charWidth = cfgNow.paperWidthMm === 58 ? 32 : 48;
+      this._pendingEscPosReceiptText = this.extractFormattedReceiptTextFromDom(paperEl, charWidth);
+      this._pendingEscPosReceiptItems = this.extractFormattedReceiptItemsFromDom(paperEl, charWidth);
+      if (this.printPreviewState) {
+        this._returnToPrintPreviewState = { ...this.printPreviewState };
       }
     };
 
     window.App.openThermalPrinterModal = function() {
       const isBn = ((window.App?.currentLang || "en") === "bn");
-      // If user clicked from inside Print Preview Modal, capture the current receipt text before modal gets replaced
       const existingPaper = document.getElementById("printPreviewPaper");
       if (existingPaper) {
-        const cfgNow = this.loadThermalPrinterConfig();
-        this._pendingEscPosReceiptText = this.extractFormattedReceiptTextFromDom(existingPaper, cfgNow.paperWidthMm === 58 ? 32 : 48);
-        if (this.printPreviewState) {
-          this._returnToPrintPreviewState = { ...this.printPreviewState };
-        }
+        this._capturePendingEscPosFromDom(existingPaper);
       }
 
       const conn = this.thermalPrinterConn;
       const cfg = this.loadThermalPrinterConfig();
       const isConnected = this.isDirectThermalPrinterConnected();
+      const hasAndroid = this.hasAndroidThermalBridge();
       const hasUsb = typeof navigator !== "undefined" && !!navigator.usb;
       const hasBt = typeof navigator !== "undefined" && !!navigator.bluetooth;
       const hasSerial = typeof navigator !== "undefined" && !!navigator.serial;
+      const isInsecureHttp = typeof window !== "undefined" && window.isSecureContext === false && !hasAndroid;
+      const hasPending = !!(this._pendingEscPosReceiptText || (this._pendingEscPosReceiptItems && this._pendingEscPosReceiptItems.length));
+
+      let androidBtHtml = "";
+      let androidUsbHtml = "";
+      if (hasAndroid) {
+        try {
+          if (typeof window.AndroidThermalBridge.getPairedBluetoothPrinters === "function") {
+            const btRes = JSON.parse(window.AndroidThermalBridge.getPairedBluetoothPrinters() || "{}");
+            if (btRes.needPermission) {
+              androidBtHtml = `<div style="font-size:11.5px; color:var(--warning); margin-top:4px;">${isBn ? "Android Settings থেকে Bluetooth (Nearby Devices) পারমিশন দিন, তারপর আবার খুলুন।" : "Grant Bluetooth (Nearby Devices) permission in Android Settings and reopen."}</div>`;
+            } else if (Array.isArray(btRes.devices) && btRes.devices.length) {
+              androidBtHtml = btRes.devices.map(d => `
+                <button type="button" class="btn btn-xs btn-outline" style="margin:3px 4px 0 0; font-weight:600;"
+                  data-address="${escapeHtml(String(d.address || ""))}" data-name="${escapeHtml(String(d.name || "BT Printer"))}"
+                  onclick="App.connectAndroidBluetoothPrinter(this.dataset.address, this.dataset.name)">
+                  ${escapeHtml(d.name || "BT Printer")} (${escapeHtml(d.address || "")})
+                </button>`).join("");
+            } else {
+              androidBtHtml = `<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">${isBn ? "কোনো পেয়ার করা Bluetooth প্রিন্টার পাওয়া যায়নি।" : "No paired Bluetooth printers found. Pair in Android Bluetooth Settings first."}</div>`;
+            }
+          }
+        } catch (err) {
+          console.warn("Android BT list failed:", err);
+        }
+        try {
+          if (typeof window.AndroidThermalBridge.getUsbPrinters === "function") {
+            const usbRes = JSON.parse(window.AndroidThermalBridge.getUsbPrinters() || "{}");
+            if (Array.isArray(usbRes.devices) && usbRes.devices.length) {
+              androidUsbHtml = usbRes.devices.map(d => `
+                <button type="button" class="btn btn-xs btn-outline" style="margin:3px 4px 0 0; font-weight:600;"
+                  data-vendor="${Number(d.vendorId) || 0}" data-product="${Number(d.productId) || 0}" data-name="${escapeHtml(String(d.productName || "USB Printer"))}"
+                  onclick="App.connectAndroidUsbPrinter(Number(this.dataset.vendor), Number(this.dataset.product), this.dataset.name)">
+                  ${escapeHtml(d.productName || "USB Thermal Printer")}
+                </button>`).join("");
+            } else {
+              androidUsbHtml = `<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">${isBn ? "কোনো USB OTG প্রিন্টার শনাক্ত হয়নি।" : "No USB OTG thermal printers detected."}</div>`;
+            }
+          }
+        } catch (err) {
+          console.warn("Android USB list failed:", err);
+        }
+      }
+
+      const typeLabel = (conn.type || "").toUpperCase().replace("-", " ");
+      const baudOptions = [9600, 19200, 38400, 57600, 115200];
 
       const html = `
         <div class="modal-header">
-          <h3 style="font-size:15px; font-weight:700;">🖨️ ${isBn ? "ডিরেক্ট ইউএসবি, ব্লুটুথ ও সিরিয়াল থার্মাল প্রিন্টার (ESC/POS)" : "Direct USB, Bluetooth & Serial Thermal Printer (ESC/POS)"}</h3>
+          <h3 style="font-size:15px; font-weight:700;">${isBn ? "থার্মাল প্রিন্টার কনফিগারেশন (ESC/POS)" : "Thermal Printer Configuration (ESC/POS)"}</h3>
           <div style="display:flex; gap:6px; align-items:center;">
             ${this._returnToPrintPreviewState ? `
               <button type="button" class="btn btn-xs btn-outline" style="font-weight:700;" onclick="App.restoreSavedPrintPreviewFromThermal()">
-                🔙 ${isBn ? "প্রিন্ট প্রিভিউতে ফিরুন" : "Back to Preview"}
+                ${isBn ? "প্রিভিউতে ফিরুন" : "Back to Preview"}
               </button>
             ` : ""}
-            <button class="icon-btn" onclick="App.closeModal()">✕</button>
+            <button class="icon-btn" onclick="App.closeModal()">×</button>
           </div>
         </div>
-        <div class="modal-body" style="max-width:580px;">
+        <div class="modal-body" style="max-width:600px;">
           <!-- Connection Status Banner -->
-          <div style="background:${isConnected ? 'var(--success-lt)' : 'var(--bg-surface-alt)'}; border:1px solid ${isConnected ? 'var(--success)' : 'var(--border-color)'}; border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div style="background:${isConnected ? 'var(--success-lt)' : 'var(--bg-surface-alt)'}; border:1px solid ${isConnected ? 'var(--success)' : 'var(--border-color)'}; border-radius:8px; padding:11px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
-              <div style="font-size:13.5px; font-weight:700; color:${isConnected ? 'var(--success)' : 'var(--text-main)'};">
+              <div style="font-size:13px; font-weight:700; color:${isConnected ? 'var(--success)' : 'var(--text-main)'};">
                 ${isConnected
-                  ? `🟢 ${isBn ? 'সংযুক্ত প্রিন্টার:' : 'Connected:'} ${escapeHtml(conn.deviceName)} [${conn.type.toUpperCase()}]`
-                  : `⚪ ${isBn ? 'বর্তমানে কোনো ডিরেক্ট থার্মাল প্রিন্টার সংযুক্ত নেই' : 'No direct thermal printer connected'}`}
+                  ? `${isBn ? 'সংযুক্ত প্রিন্টার:' : 'Connected:'} ${escapeHtml(conn.deviceName)} [${typeLabel}]`
+                  : (isBn ? 'বর্তমানে কোনো ডিরেক্ট থার্মাল প্রিন্টার সংযুক্ত নেই' : 'No direct thermal printer connected')}
               </div>
               <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
                 ${isBn
-                  ? "৫৮ মিমি ও ৮০ মিমি পজ থার্মাল প্রিন্টারে ব্রাউজার ডায়ালগ ছাড়াই বাংলা ও ইংরেজি রসিদ সরাসরি প্রিন্ট করুন।"
-                  : "Supports 58mm & 80mm ESC/POS receipt printers via WebUSB, WebBluetooth, or WebSerial."}
+                  ? "৫৮ মিমি ও ৮০ মিমি ESC/POS প্রিন্টারে বাংলা ফন্ট, দোকানের লোগো ও QR কোড সরাসরি প্রিন্ট হয়।"
+                  : "Supports 58mm & 80mm ESC/POS printers with Bengali raster text, shop logo, and QR code."}
               </div>
             </div>
-            ${isConnected ? `<button type="button" class="btn btn-xs btn-outline c-danger" style="font-weight:700;" onclick="App.disconnectThermalPrinter()">✕ ${isBn ? "সংযোগ বিচ্ছিন্ন" : "Disconnect"}</button>` : ""}
+            ${isConnected ? `<button type="button" class="btn btn-xs btn-outline c-danger" style="font-weight:700;" onclick="App.disconnectThermalPrinter()">${isBn ? "সংযোগ বিচ্ছিন্ন" : "Disconnect"}</button>` : ""}
           </div>
 
-          ${this._pendingEscPosReceiptText ? `
-            <div style="background:rgba(15, 118, 110, 0.08); border:1px dashed var(--primary); border-radius:9px; padding:9px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div style="font-size:12px; font-weight:700; color:var(--primary);">
-                📄 ${isBn ? "প্রিন্ট প্রিভিউর রসিদটি ডিরেক্ট প্রিন্টের জন্য প্রস্তুত আছে" : "Receipt from Print Preview is ready for ESC/POS print"}
-              </div>
-              <div style="display:flex; gap:6px;">
-                <button type="button" class="btn btn-xs btn-primary" style="font-weight:700;" onclick="App.executeDirectEscPosPrint('PENDING')">
-                  ⚡ ${isBn ? "এই রসিদটি প্রিন্ট করুন" : "Print Pending Receipt"}
-                </button>
-              </div>
+          ${isInsecureHttp ? `
+            <div style="background:rgba(217, 119, 6, 0.08); border:1px solid rgba(217, 119, 6, 0.35); border-radius:8px; padding:9px 12px; margin-bottom:12px; font-size:11.5px; color:var(--text-main); line-height:1.45;">
+              <strong>${isBn ? "LAN HTTP নোট:" : "LAN HTTP Notice:"}</strong>
+              ${isBn
+                ? "এই ঠিকানায় (HTTP) ব্রাউজার নিরাপত্তার কারণে WebUSB, WebBluetooth ও WebSerial বন্ধ রাখে। নিচের Wi-Fi/LAN প্রিন্টার (TCP 9100) ব্যবহার করুন অথবা HTTPS / Android APK ব্যবহার করুন।"
+                : "Browsers disable WebUSB, WebBluetooth, and WebSerial on non-HTTPS LAN origins. Use the LAN/Network Printer (TCP 9100) below, HTTPS, or the Android APK."}
             </div>
           ` : ""}
 
-          <!-- 3 Connection Methods Grid (USB, Bluetooth, Serial) -->
-          <div class="grid-3" style="gap:8px; margin-bottom:14px;">
-            <button type="button" class="btn btn-outline" style="height:68px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:700; border-color:${conn.type === 'usb' ? 'var(--success)' : 'var(--primary)'}; color:${conn.type === 'usb' ? 'var(--success)' : 'var(--primary)'};" onclick="App.connectUsbThermalPrinter()">
-              <span style="font-size:19px;">🔌</span>
-              <span style="font-size:11.5px;">${isBn ? "USB প্রিন্টার সংযোগ" : "Connect USB"}</span>
-              <span style="font-size:9.5px; color:var(--text-muted); font-weight:600;">${hasUsb ? "WebUSB Ready" : (isBn ? "সমর্থিত নয়" : "Unsupported")}</span>
-            </button>
-            <button type="button" class="btn btn-outline" style="height:68px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:700; border-color:${conn.type === 'bluetooth' ? 'var(--success)' : 'var(--primary)'}; color:${conn.type === 'bluetooth' ? 'var(--success)' : 'var(--primary)'};" onclick="App.connectBluetoothThermalPrinter()">
-              <span style="font-size:19px;">📶</span>
-              <span style="font-size:11.5px;">${isBn ? "Bluetooth পেয়ার" : "Connect Bluetooth"}</span>
-              <span style="font-size:9.5px; color:var(--text-muted); font-weight:600;">${hasBt ? "BLE ESC/POS" : (isBn ? "সমর্থিত নয়" : "Unsupported")}</span>
-            </button>
-            <button type="button" class="btn btn-outline" style="height:68px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:700; border-color:${conn.type === 'serial' ? 'var(--success)' : 'var(--primary)'}; color:${conn.type === 'serial' ? 'var(--success)' : 'var(--primary)'};" onclick="App.connectSerialThermalPrinter()">
-              <span style="font-size:19px;">🖥️</span>
-              <span style="font-size:11.5px;">${isBn ? "Serial / COM পোর্ট" : "Serial / COM"}</span>
-              <span style="font-size:9.5px; color:var(--text-muted); font-weight:600;">${hasSerial ? "BT SPP / COM" : (isBn ? "সমর্থিত নয়" : "Unsupported")}</span>
-            </button>
+          ${hasPending ? `
+            <div style="background:rgba(15, 118, 110, 0.06); border:1px dashed var(--primary); border-radius:8px; padding:9px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="font-size:12px; font-weight:700; color:var(--primary);">
+                ${isBn ? "প্রিন্ট প্রিভিউর রসিদটি ডিরেক্ট প্রিন্টের জন্য প্রস্তুত" : "Receipt from Print Preview is ready for ESC/POS print"}
+              </div>
+              <button type="button" class="btn btn-xs btn-primary" style="font-weight:700;" onclick="App.executeDirectEscPosPrint('PENDING')">
+                ${isBn ? "এই রসিদটি প্রিন্ট করুন" : "Print Pending Receipt"}
+              </button>
+            </div>
+          ` : ""}
+
+          ${hasAndroid ? `
+            <!-- Android Native Bridge (Bluetooth Classic SPP & USB OTG) -->
+            <div style="background:var(--bg-surface-alt); border:1px solid rgba(15, 118, 110, 0.32); border-radius:8px; padding:11px 12px; margin-bottom:12px;">
+              <div style="font-size:12.5px; font-weight:700; color:var(--primary); margin-bottom:6px;">
+                ${isBn ? "Android নেটিভ প্রিন্টার (Bluetooth Classic SPP ও USB OTG)" : "Android Native Printers (Bluetooth Classic SPP & USB OTG)"}
+              </div>
+              <div style="margin-bottom:6px;">
+                <div style="font-size:11px; font-weight:700; color:var(--text-muted);">${isBn ? "পেয়ার করা Bluetooth প্রিন্টার:" : "Paired Bluetooth Printers:"}</div>
+                ${androidBtHtml}
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; color:var(--text-muted);">${isBn ? "USB OTG প্রিন্টার:" : "USB OTG Printers:"}</div>
+                ${androidUsbHtml}
+              </div>
+            </div>
+          ` : `
+            <!-- Browser Direct Methods Grid (WebUSB, WebBluetooth, WebSerial) -->
+            <div class="grid-3" style="gap:8px; margin-bottom:12px;">
+              <button type="button" class="btn btn-outline" style="height:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:700; border-color:${conn.type === 'usb' ? 'var(--success)' : 'var(--border-color)'}; color:${conn.type === 'usb' ? 'var(--success)' : 'var(--primary)'};" onclick="App.connectUsbThermalPrinter()">
+                <span style="font-size:12px;">${isBn ? "USB প্রিন্টার" : "Connect USB"}</span>
+                <span style="font-size:10px; color:var(--text-muted); font-weight:600;">${hasUsb ? "WebUSB Ready" : (isBn ? "সমর্থিত নয়" : "Unavailable")}</span>
+              </button>
+              <button type="button" class="btn btn-outline" style="height:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:700; border-color:${conn.type === 'bluetooth' ? 'var(--success)' : 'var(--border-color)'}; color:${conn.type === 'bluetooth' ? 'var(--success)' : 'var(--primary)'};" onclick="App.connectBluetoothThermalPrinter()">
+                <span style="font-size:12px;">${isBn ? "Bluetooth (BLE)" : "Bluetooth (BLE)"}</span>
+                <span style="font-size:10px; color:var(--text-muted); font-weight:600;">${hasBt ? "BLE ESC/POS" : (isBn ? "সমর্থিত নয়" : "Unavailable")}</span>
+              </button>
+              <button type="button" class="btn btn-outline" style="height:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:700; border-color:${conn.type === 'serial' ? 'var(--success)' : 'var(--border-color)'}; color:${conn.type === 'serial' ? 'var(--success)' : 'var(--primary)'};" onclick="App.connectSerialThermalPrinter()">
+                <span style="font-size:12px;">${isBn ? "Serial / COM" : "Serial / COM"}</span>
+                <span style="font-size:10px; color:var(--text-muted); font-weight:600;">${hasSerial ? `${cfg.baudRate || 9600} baud` : (isBn ? "সমর্থিত নয়" : "Unavailable")}</span>
+              </button>
+            </div>
+          `}
+
+          <!-- LAN / Wi-Fi Network Thermal Printer (TCP 9100 Relay) -->
+          <div style="background:var(--bg-surface-alt); border:1px solid var(--border-color); border-radius:8px; padding:11px 12px; margin-bottom:12px;">
+            <div style="font-size:12.5px; font-weight:700; color:var(--text-main); margin-bottom:2px;">
+              ${isBn ? "Wi-Fi / LAN নেটওয়ার্ক থার্মাল প্রিন্টার (TCP 9100)" : "Wi-Fi / LAN Network Thermal Printer (TCP 9100)"}
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+              ${isBn ? "যেকোনো ব্রাউজার (Safari, Firefox, মোবাইল বা HTTP LAN) থেকে সার্ভারের মাধ্যমে প্রিন্ট করুন।" : "Works across all browsers (Safari, Firefox, mobile, and HTTP LAN) via the server relay."}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:end;">
+              <div style="flex:1; min-width:160px;">
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">${isBn ? "প্রিন্টার IP ঠিকানা" : "Printer LAN IP"}</label>
+                <input type="text" id="thermalNetHostInput" class="form-control" style="height:34px; font-size:12.5px;" placeholder="192.168.1.200" value="${escapeHtml(cfg.networkHost || "")}" />
+              </div>
+              <div style="width:92px;">
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">${isBn ? "পোর্ট" : "Port"}</label>
+                <input type="number" id="thermalNetPortInput" class="form-control" style="height:34px; font-size:12.5px;" min="9100" max="9109" value="${Number(cfg.networkPort) || 9100}" />
+              </div>
+              <button type="button" class="btn btn-sm btn-outline" style="height:34px; font-weight:700;" onclick="App.testNetworkThermalPrinterConn()">
+                ${isBn ? "টেস্ট" : "Test"}
+              </button>
+              <button type="button" class="btn btn-sm btn-primary" style="height:34px; font-weight:700;" onclick="App.connectNetworkThermalPrinter()">
+                ${isBn ? "সংযুক্ত করুন" : "Save & Connect"}
+              </button>
+            </div>
           </div>
 
           <!-- ESC/POS Hardware Configuration -->
-          <div style="background:var(--bg-surface-alt); border:1px solid var(--border-color); border-radius:10px; padding:12px; margin-bottom:14px;">
-            <div style="font-size:12.5px; font-weight:700; margin-bottom:8px; color:var(--text-main);">⚙️ ${isBn ? "থার্মাল প্রিন্টার হার্ডওয়্যার ও বাংলা এনকোডিং সেটিংস" : "Thermal Printer Hardware & Encoding Settings"}</div>
-            <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+          <div style="background:var(--bg-surface-alt); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:14px;">
+            <div style="font-size:12.5px; font-weight:700; margin-bottom:8px; color:var(--text-main);">
+              ${isBn ? "হার্ডওয়্যার ও এনকোডিং সেটিংস" : "Hardware & Encoding Settings"}
+            </div>
+            <div class="grid-3" style="gap:8px; margin-bottom:10px;">
               <div>
-                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">📏 ${isBn ? "থার্মাল রোলের মাপ (Paper Width)" : "Thermal Paper Width"}</label>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">${isBn ? "রোলের মাপ" : "Paper Width"}</label>
                 <select class="form-control" style="height:34px; font-size:12px; font-weight:700;" onchange="App.saveThermalPrinterConfig({ paperWidthMm: parseInt(this.value, 10) })">
-                  <option value="80" ${cfg.paperWidthMm === 80 ? "selected" : ""}>🧾 80mm (${isBn ? "স্ট্যান্ডার্ড পজ - 576 dots / 48 অক্ষর" : "Standard 80mm - 576 dots"})</option>
-                  <option value="58" ${cfg.paperWidthMm === 58 ? "selected" : ""}>🧾 58mm (${isBn ? "মিনি পকেট প্রিন্টার - 384 dots / 32 অক্ষর" : "Mini 58mm - 384 dots"})</option>
+                  <option value="80" ${cfg.paperWidthMm === 80 ? "selected" : ""}>80mm (576 dots)</option>
+                  <option value="58" ${cfg.paperWidthMm === 58 ? "selected" : ""}>58mm (384 dots)</option>
                 </select>
               </div>
               <div>
-                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">🔤 ${isBn ? "প্রিন্ট মোড (বাংলা ফন্ট সাপোর্ট)" : "Print Encoding Mode"}</label>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">${isBn ? "প্রিন্ট মোড" : "Encoding Mode"}</label>
                 <select class="form-control" style="height:34px; font-size:12px; font-weight:700;" onchange="App.saveThermalPrinterConfig({ printMode: this.value })">
-                  <option value="raster" ${cfg.printMode !== "text" ? "selected" : ""}>🖼️ ${isBn ? "বাংলা ও গ্রাফিক্স মোড (GS v 0 Raster - শতভাগ স্পষ্ট)" : "Bengali & Graphics Raster (100% Crisp)"}</option>
-                  <option value="text" ${cfg.printMode === "text" ? "selected" : ""}>⚡ ${isBn ? "ফাস্ট টেক্সট মোড (ASCII Raw Text)" : "Fast Raw ASCII Text Mode"}</option>
+                  <option value="raster" ${cfg.printMode !== "text" ? "selected" : ""}>${isBn ? "Raster (বাংলা + QR)" : "Raster (Unicode/QR)"}</option>
+                  <option value="text" ${cfg.printMode === "text" ? "selected" : ""}>${isBn ? "Fast ASCII Text" : "Fast ASCII Text"}</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:3px;">${isBn ? "Serial Baud Rate" : "Serial Baud Rate"}</label>
+                <select class="form-control" style="height:34px; font-size:12px; font-weight:700;" onchange="App.saveThermalPrinterConfig({ baudRate: parseInt(this.value, 10) })">
+                  ${baudOptions.map(b => `<option value="${b}" ${Number(cfg.baudRate || 9600) === b ? "selected" : ""}>${b}</option>`).join("")}
                 </select>
               </div>
             </div>
 
-            <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:12px; font-weight:700;">
+            <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:12px; font-weight:600;">
               <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
                 <input type="checkbox" ${cfg.autoCut !== false ? "checked" : ""} onchange="App.saveThermalPrinterConfig({ autoCut: this.checked })" />
-                <span>✂️ ${isBn ? "অটো পেপার কাট (GS V A)" : "Auto Paper Cut"}</span>
+                <span>${isBn ? "অটো পেপার কাট" : "Auto Paper Cut"}</span>
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" ${cfg.includeImages !== false ? "checked" : ""} onchange="App.saveThermalPrinterConfig({ includeImages: this.checked })" />
+                <span>${isBn ? "লোগো ও QR প্রিন্ট" : "Print Logo & QR"}</span>
               </label>
               <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
                 <input type="checkbox" ${cfg.openCashDrawer ? "checked" : ""} onchange="App.saveThermalPrinterConfig({ openCashDrawer: this.checked })" />
-                <span>🗄️ ${isBn ? "প্রিন্টের সাথে ক্যাশ ড্রয়ার খুলুন (RJ11)" : "Auto Open Cash Drawer"}</span>
+                <span>${isBn ? "ক্যাশ ড্রয়ার (RJ11)" : "Open Cash Drawer"}</span>
               </label>
               <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
                 <input type="checkbox" ${cfg.autoPrintOnPosSale ? "checked" : ""} onchange="App.saveThermalPrinterConfig({ autoPrintOnPosSale: this.checked })" />
-                <span>⚡ ${isBn ? "POS বিল সম্পন্ন হলেই অটো ডিরেক্ট প্রিন্ট" : "Auto Direct Print on POS Sale"}</span>
+                <span>${isBn ? "POS বিলে অটো প্রিন্ট" : "Auto Print on POS Sale"}</span>
               </label>
             </div>
           </div>
 
           <!-- Action Buttons: Test Print & Open Cash Drawer -->
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" style="flex:1; font-weight:700; height:40px;" onclick="App.executeDirectEscPosPrint('TEST_PRINT')">
-              ⚡ ${isBn ? "টেস্ট রসিদ সরাসরি প্রিন্ট করুন (Test ESC/POS)" : "Send Test ESC/POS Receipt"}
+            <button type="button" class="btn btn-primary" style="flex:1; font-weight:700; height:38px;" onclick="App.executeDirectEscPosPrint('TEST_PRINT')">
+              ${isBn ? "টেস্ট রসিদ প্রিন্ট করুন" : "Send Test ESC/POS Receipt"}
             </button>
-            <button type="button" class="btn btn-outline" style="font-weight:700; height:40px;" onclick="App.kickEscPosCashDrawer()">
-              🗄️ ${isBn ? "ক্যাশ ড্রয়ার খুলুন" : "Open Drawer"}
+            <button type="button" class="btn btn-outline" style="font-weight:700; height:38px;" onclick="App.kickEscPosCashDrawer()">
+              ${isBn ? "ক্যাশ ড্রয়ার খুলুন" : "Open Drawer"}
             </button>
           </div>
         </div>
@@ -63541,43 +63712,62 @@ window.App.deletePurchase = async function(purchaseId) {
       }
     };
 
+    window.App._openUsbDeviceInternal = async function(device) {
+      await device.open();
+      if (device.configuration === null) await device.selectConfiguration(1);
+      let ifaceNum = 0;
+      let epNum = 1;
+      let foundOut = false;
+      for (const iface of (device.configuration?.interfaces || [])) {
+        for (const alt of (iface.alternates || [])) {
+          const outEp = (alt.endpoints || []).find(e => e.direction === "out");
+          if (outEp) {
+            ifaceNum = iface.interfaceNumber;
+            epNum = outEp.endpointNumber;
+            foundOut = true;
+            break;
+          }
+        }
+        if (foundOut) break;
+      }
+      await device.claimInterface(ifaceNum);
+      const name = device.productName || device.manufacturerName || "USB Thermal Printer";
+      this.thermalPrinterConn = {
+        type: "usb",
+        deviceName: name,
+        usbDevice: device,
+        usbInterface: ifaceNum,
+        usbEndpoint: epNum,
+        btDevice: null,
+        btCharacteristic: null,
+        serialPort: null,
+        networkHost: "",
+        networkPort: 9100,
+        androidAddress: ""
+      };
+      this.saveThermalPrinterConfig({
+        lastConnType: "usb",
+        lastUsbVendorId: device.vendorId || null,
+        lastUsbProductId: device.productId || null,
+        lastUsbName: name
+      });
+      this.syncThermalPrinterStateFlags();
+      return name;
+    };
+
     window.App.connectUsbThermalPrinter = async function(stayOnPage = false) {
       const isBn = ((window.App?.currentLang || "en") === "bn");
+      if (this.hasAndroidThermalBridge()) {
+        this.openThermalPrinterModal();
+        return;
+      }
       if (!navigator.usb) {
-        return showToast(isBn ? "আপনার ব্রাউজারে WebUSB সমর্থিত নয় (Chrome বা Edge ব্যবহার করুন)" : "WebUSB is not supported in this browser.", "warning");
+        return showToast(isBn ? "এই ব্রাউজার বা HTTP ঠিকানায় WebUSB সমর্থিত নয়। HTTPS/Chrome অথবা LAN (9100) ব্যবহার করুন।" : "WebUSB unavailable in this browser or HTTP context. Use Chrome on HTTPS or LAN (9100).", "warning");
       }
       try {
         const device = await navigator.usb.requestDevice({ filters: [] });
-        await device.open();
-        if (device.configuration === null) await device.selectConfiguration(1);
-        let ifaceNum = 0;
-        let epNum = 1;
-        let foundOut = false;
-        for (const iface of (device.configuration?.interfaces || [])) {
-          for (const alt of (iface.alternates || [])) {
-            const outEp = (alt.endpoints || []).find(e => e.direction === "out");
-            if (outEp) {
-              ifaceNum = iface.interfaceNumber;
-              epNum = outEp.endpointNumber;
-              foundOut = true;
-              break;
-            }
-          }
-          if (foundOut) break;
-        }
-        await device.claimInterface(ifaceNum);
-        this.thermalPrinterConn = {
-          type: "usb",
-          deviceName: device.productName || device.manufacturerName || "USB Thermal Printer",
-          usbDevice: device,
-          usbInterface: ifaceNum,
-          usbEndpoint: epNum,
-          btDevice: null,
-          btCharacteristic: null,
-          serialPort: null
-        };
-        this.syncThermalPrinterStateFlags();
-        showToast(isBn ? `✅ USB প্রিন্টার সংযুক্ত হয়েছে: ${this.thermalPrinterConn.deviceName}` : `✅ Connected to ${this.thermalPrinterConn.deviceName}`, "success");
+        const name = await this._openUsbDeviceInternal(device);
+        showToast(isBn ? `USB প্রিন্টার সংযুক্ত হয়েছে: ${name}` : `Connected to ${name}`, "success");
         if (stayOnPage && this.currentView === "settings" && typeof renderSettings === "function") {
           renderSettings(document.getElementById("viewContainer"));
         } else {
@@ -63585,17 +63775,22 @@ window.App.deletePurchase = async function(purchaseId) {
         }
       } catch (err) {
         if (err && err.name !== "NotFoundError") {
-          showToast(isBn ? "USB প্রিন্টার সংযোগ ব্যর্থ হয়েছে: " + (err.message || "") : "USB Printer connection failed", "warning");
+          console.warn("USB printer connect failed:", err);
+          showToast(isBn ? "USB প্রিন্টার সংযোগ ব্যর্থ হয়েছে: " + (err.message || "") : "USB Printer connection failed", "warning");
         } else {
-          showToast(isBn ? "USB প্রিন্টার নির্বাচন বাতিল করা হয়েছে" : "USB Printer selection cancelled", "info");
+          showToast(isBn ? "USB প্রিন্টার নির্বাচন বাতিল করা হয়েছে" : "USB Printer selection cancelled", "info");
         }
       }
     };
 
     window.App.connectBluetoothThermalPrinter = async function(stayOnPage = false) {
       const isBn = ((window.App?.currentLang || "en") === "bn");
+      if (this.hasAndroidThermalBridge()) {
+        this.openThermalPrinterModal();
+        return;
+      }
       if (!navigator.bluetooth) {
-        return showToast(isBn ? "আপনার ব্রাউজারে WebBluetooth সমর্থিত নয় (Chrome বা Edge ব্যবহার করুন)" : "WebBluetooth is not supported in this browser.", "warning");
+        return showToast(isBn ? "এই ব্রাউজার বা HTTP ঠিকানায় WebBluetooth সমর্থিত নয়। HTTPS/Chrome, Android APK অথবা LAN (9100) ব্যবহার করুন।" : "WebBluetooth unavailable in this browser or HTTP context. Use Chrome on HTTPS, Android APK, or LAN (9100).", "warning");
       }
       try {
         const optionalEscPosServices = [
@@ -63628,11 +63823,11 @@ window.App.deletePurchase = async function(purchaseId) {
           } catch (_) {}
           if (writeChar) break;
         }
-        if (!writeChar) throw new Error(isBn ? "প্রিন্টারের রাইটেবল সার্ভিস পাওয়া যায়নি" : "No writable GATT characteristic found");
+        if (!writeChar) throw new Error(isBn ? "প্রিন্টারের রাইটেবল সার্ভিস পাওয়া যায়নি" : "No writable GATT characteristic found");
 
         device.addEventListener("gattserverdisconnected", () => {
           if (window.App.thermalPrinterConn?.btDevice === device) {
-            window.App.thermalPrinterConn = { type: null, deviceName: "", usbDevice: null, btDevice: null, btCharacteristic: null, serialPort: null };
+            window.App.thermalPrinterConn = { type: null, deviceName: "", usbDevice: null, btDevice: null, btCharacteristic: null, serialPort: null, networkHost: "", networkPort: 9100, androidAddress: "" };
             window.App.syncThermalPrinterStateFlags();
           }
         });
@@ -63643,10 +63838,14 @@ window.App.deletePurchase = async function(purchaseId) {
           usbDevice: null,
           btDevice: device,
           btCharacteristic: writeChar,
-          serialPort: null
+          serialPort: null,
+          networkHost: "",
+          networkPort: 9100,
+          androidAddress: ""
         };
+        this.saveThermalPrinterConfig({ lastConnType: "bluetooth" });
         this.syncThermalPrinterStateFlags();
-        showToast(isBn ? `✅ Bluetooth প্রিন্টার সংযুক্ত হয়েছে: ${this.thermalPrinterConn.deviceName}` : `✅ Connected to ${this.thermalPrinterConn.deviceName}`, "success");
+        showToast(isBn ? `Bluetooth প্রিন্টার সংযুক্ত হয়েছে: ${this.thermalPrinterConn.deviceName}` : `Connected to ${this.thermalPrinterConn.deviceName}`, "success");
         if (stayOnPage && this.currentView === "settings" && typeof renderSettings === "function") {
           renderSettings(document.getElementById("viewContainer"));
         } else {
@@ -63654,9 +63853,10 @@ window.App.deletePurchase = async function(purchaseId) {
         }
       } catch (err) {
         if (err && err.name !== "NotFoundError") {
-          showToast(isBn ? "ব্লুটুথ প্রিন্টার সংযোগ ব্যর্থ হয়েছে: " + (err.message || "") : "Bluetooth connection failed", "warning");
+          console.warn("Bluetooth printer connect failed:", err);
+          showToast(isBn ? "ব্লুটুথ প্রিন্টার সংযোগ ব্যর্থ হয়েছে: " + (err.message || "") : "Bluetooth connection failed", "warning");
         } else {
-          showToast(isBn ? "ব্লুটুথ প্রিন্টার নির্বাচন বাতিল করা হয়েছে" : "Bluetooth selection cancelled", "info");
+          showToast(isBn ? "ব্লুটুথ প্রিন্টার নির্বাচন বাতিল করা হয়েছে" : "Bluetooth selection cancelled", "info");
         }
       }
     };
@@ -63664,22 +63864,32 @@ window.App.deletePurchase = async function(purchaseId) {
     window.App.connectSerialThermalPrinter = async function(stayOnPage = false) {
       const isBn = ((window.App?.currentLang || "en") === "bn");
       if (!navigator.serial) {
-        return showToast(isBn ? "আপনার ব্রাউজারে WebSerial সমর্থিত নয় (ডেস্কটপ Chrome/Edge ব্যবহার করুন)" : "WebSerial is not supported in this browser.", "warning");
+        return showToast(isBn ? "এই ব্রাউজার বা HTTP ঠিকানায় WebSerial সমর্থিত নয়। ডেস্কটপ Chrome/Edge বা LAN (9100) ব্যবহার করুন।" : "WebSerial unavailable in this browser or HTTP context. Use desktop Chrome/Edge or LAN (9100).", "warning");
       }
       try {
         const cfg = this.loadThermalPrinterConfig();
         const port = await navigator.serial.requestPort();
-        await port.open({ baudRate: parseInt(cfg.baudRate, 10) || 9600 });
+        const baud = parseInt(cfg.baudRate, 10) || 9600;
+        await port.open({ baudRate: baud });
+        const info = typeof port.getInfo === "function" ? port.getInfo() : {};
         this.thermalPrinterConn = {
           type: "serial",
-          deviceName: "Serial / COM POS Printer",
+          deviceName: `Serial / COM (${baud} baud)`,
           usbDevice: null,
           btDevice: null,
           btCharacteristic: null,
-          serialPort: port
+          serialPort: port,
+          networkHost: "",
+          networkPort: 9100,
+          androidAddress: ""
         };
+        this.saveThermalPrinterConfig({
+          lastConnType: "serial",
+          lastSerialVendorId: info.usbVendorId || null,
+          lastSerialProductId: info.usbProductId || null
+        });
         this.syncThermalPrinterStateFlags();
-        showToast(isBn ? "Serial/COM থার্মাল প্রিন্টার সংযুক্ত হয়েছে" : "Connected to Serial/COM Printer", "success");
+        showToast(isBn ? "Serial/COM থার্মাল প্রিন্টার সংযুক্ত হয়েছে" : "Connected to Serial/COM Printer", "success");
         if (stayOnPage && this.currentView === "settings" && typeof renderSettings === "function") {
           renderSettings(document.getElementById("viewContainer"));
         } else {
@@ -63687,22 +63897,237 @@ window.App.deletePurchase = async function(purchaseId) {
         }
       } catch (err) {
         if (err && err.name !== "NotFoundError") {
-          showToast(isBn ? "Serial পোর্ট সংযোগ ব্যর্থ হয়েছে" : "Serial port connection failed", "warning");
+          console.warn("Serial printer connect failed:", err);
+          showToast(isBn ? "Serial পোর্ট সংযোগ ব্যর্থ হয়েছে" : "Serial port connection failed", "warning");
         }
       }
     };
 
-    window.App.disconnectThermalPrinter = async function(stayOnPage = false) {
-      try {
-        if (this.thermalPrinterConn.usbDevice) await this.thermalPrinterConn.usbDevice.close();
-        if (this.thermalPrinterConn.btDevice && this.thermalPrinterConn.btDevice.gatt?.connected) {
-          this.thermalPrinterConn.btDevice.gatt.disconnect();
-        }
-        if (this.thermalPrinterConn.serialPort) await this.thermalPrinterConn.serialPort.close();
-      } catch (_) {}
-      this.thermalPrinterConn = { type: null, deviceName: "", usbDevice: null, btDevice: null, btCharacteristic: null, serialPort: null };
+    window.App.testNetworkThermalPrinterConn = async function() {
+      const isBn = ((window.App?.currentLang || "en") === "bn");
+      const host = (document.getElementById("thermalNetHostInput")?.value || "").trim();
+      const port = parseInt(document.getElementById("thermalNetPortInput")?.value || "9100", 10) || 9100;
+      if (!host) {
+        return showToast(isBn ? "প্রিন্টারের LAN IP ঠিকানা লিখুন" : "Enter the printer LAN IP address", "warning");
+      }
+      if (!window.SelfHostedSync?.testNetworkThermalPrinter) {
+        return showToast(isBn ? "নেটওয়ার্ক প্রিন্টার রিলে উপলব্ধ নয়" : "Network printer relay unavailable", "warning");
+      }
+      showToast(isBn ? "প্রিন্টারের সাথে সংযোগ যাচাই হচ্ছে..." : "Checking printer connection...", "info");
+      const res = await window.SelfHostedSync.testNetworkThermalPrinter(host, port);
+      if (res.ok) {
+        showToast(isBn ? `LAN প্রিন্টার সচল আছে (${host}:${port})` : `LAN printer reachable (${host}:${port})`, "success");
+      } else {
+        showToast(res.error || (isBn ? "LAN প্রিন্টার পাওয়া যায়নি" : "Could not reach LAN printer"), "danger");
+      }
+    };
+
+    window.App.connectNetworkThermalPrinter = async function() {
+      const isBn = ((window.App?.currentLang || "en") === "bn");
+      const host = (document.getElementById("thermalNetHostInput")?.value || "").trim();
+      const port = parseInt(document.getElementById("thermalNetPortInput")?.value || "9100", 10) || 9100;
+      if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(host)) {
+        return showToast(isBn ? "সঠিক IPv4 ঠিকানা লিখুন (যেমন 192.168.1.200)" : "Enter a valid LAN IPv4 address (e.g. 192.168.1.200)", "warning");
+      }
+      if (port < 9100 || port > 9109) {
+        return showToast(isBn ? "পোর্ট ৯১০০ থেকে ৯১০৯ এর মধ্যে হতে হবে" : "TCP port must be between 9100 and 9109", "warning");
+      }
+      this.saveThermalPrinterConfig({
+        lastConnType: "network",
+        networkHost: host,
+        networkPort: port
+      });
+      this.thermalPrinterConn = {
+        type: "network",
+        deviceName: `${host}:${port}`,
+        usbDevice: null,
+        btDevice: null,
+        btCharacteristic: null,
+        serialPort: null,
+        networkHost: host,
+        networkPort: port,
+        androidAddress: ""
+      };
       this.syncThermalPrinterStateFlags();
-      showToast(_txt("Printer disconnected", "প্রিন্টার সংযোগ বিচ্ছিন্ন করা হয়েছে"), "info");
+      showToast(isBn ? `LAN প্রিন্টার সংরক্ষিত ও সংযুক্ত: ${host}:${port}` : `Connected to LAN printer ${host}:${port}`, "success");
+      this.openThermalPrinterModal();
+    };
+
+    window.App.connectAndroidBluetoothPrinter = function(address, name) {
+      const isBn = ((window.App?.currentLang || "en") === "bn");
+      if (!this.hasAndroidThermalBridge()) return;
+      try {
+        const res = JSON.parse(window.AndroidThermalBridge.connectBluetooth(address) || "{}");
+        if (!res.ok) {
+          return showToast(res.error || (isBn ? "Bluetooth সংযোগ ব্যর্থ হয়েছে" : "Bluetooth connection failed"), "danger");
+        }
+        this.thermalPrinterConn = {
+          type: "android-bt",
+          deviceName: name || res.name || address,
+          usbDevice: null,
+          btDevice: null,
+          btCharacteristic: null,
+          serialPort: null,
+          networkHost: "",
+          networkPort: 9100,
+          androidAddress: address
+        };
+        this.saveThermalPrinterConfig({
+          lastConnType: "android-bt",
+          lastAndroidBtAddress: address,
+          lastAndroidBtName: name || res.name || address
+        });
+        this.syncThermalPrinterStateFlags();
+        showToast(isBn ? `Android Bluetooth প্রিন্টার সংযুক্ত: ${this.thermalPrinterConn.deviceName}` : `Connected to ${this.thermalPrinterConn.deviceName}`, "success");
+        this.openThermalPrinterModal();
+      } catch (err) {
+        console.warn("Android BT connect error:", err);
+        showToast(isBn ? "Android Bluetooth সংযোগে ত্রুটি" : "Android Bluetooth connect error", "danger");
+      }
+    };
+
+    window.App.connectAndroidUsbPrinter = function(vendorId, productId, name) {
+      const isBn = ((window.App?.currentLang || "en") === "bn");
+      if (!this.hasAndroidThermalBridge()) return;
+      try {
+        const res = JSON.parse(window.AndroidThermalBridge.connectUsb(vendorId, productId) || "{}");
+        if (res.permissionRequested) {
+          return showToast(isBn ? "USB পারমিশন মঞ্জুর করে আবার বাটনে চাপ দিন" : "Approve the USB permission prompt, then tap again", "info");
+        }
+        if (!res.ok) {
+          return showToast(res.error || (isBn ? "USB OTG সংযোগ ব্যর্থ হয়েছে" : "USB OTG connection failed"), "danger");
+        }
+        this.thermalPrinterConn = {
+          type: "android-usb",
+          deviceName: name || res.name || "USB OTG Printer",
+          usbDevice: null,
+          btDevice: null,
+          btCharacteristic: null,
+          serialPort: null,
+          networkHost: "",
+          networkPort: 9100,
+          androidAddress: ""
+        };
+        this.saveThermalPrinterConfig({
+          lastConnType: "android-usb",
+          lastAndroidUsbVendorId: vendorId,
+          lastAndroidUsbProductId: productId,
+          lastAndroidUsbName: this.thermalPrinterConn.deviceName
+        });
+        this.syncThermalPrinterStateFlags();
+        showToast(isBn ? `USB OTG প্রিন্টার সংযুক্ত: ${this.thermalPrinterConn.deviceName}` : `Connected to ${this.thermalPrinterConn.deviceName}`, "success");
+        this.openThermalPrinterModal();
+      } catch (err) {
+        console.warn("Android USB connect error:", err);
+        showToast(isBn ? "USB OTG সংযোগে ত্রুটি" : "USB OTG connect error", "danger");
+      }
+    };
+
+    window.App.autoReconnectThermalPrinter = async function() {
+      if (this.isDirectThermalPrinterConnected()) return;
+      const cfg = this.loadThermalPrinterConfig();
+      if (!cfg.lastConnType) return;
+
+      try {
+        if (cfg.lastConnType === "network" && cfg.networkHost && /^(\d{1,3}\.){3}\d{1,3}$/.test(cfg.networkHost)) {
+          this.thermalPrinterConn = {
+            type: "network",
+            deviceName: `${cfg.networkHost}:${Number(cfg.networkPort) || 9100}`,
+            usbDevice: null,
+            btDevice: null,
+            btCharacteristic: null,
+            serialPort: null,
+            networkHost: cfg.networkHost,
+            networkPort: Number(cfg.networkPort) || 9100,
+            androidAddress: ""
+          };
+          this.syncThermalPrinterStateFlags();
+          return;
+        }
+        if (cfg.lastConnType === "usb" && typeof navigator !== "undefined" && navigator.usb?.getDevices) {
+          const devices = await navigator.usb.getDevices();
+          const match = devices.find(d =>
+            (cfg.lastUsbVendorId && d.vendorId === cfg.lastUsbVendorId && (!cfg.lastUsbProductId || d.productId === cfg.lastUsbProductId)) ||
+            (devices.length === 1)
+          );
+          if (match && !match.opened) {
+            await this._openUsbDeviceInternal(match);
+          }
+          return;
+        }
+        if (cfg.lastConnType === "serial" && typeof navigator !== "undefined" && navigator.serial?.getPorts) {
+          const ports = await navigator.serial.getPorts();
+          const match = ports.find(p => {
+            const info = typeof p.getInfo === "function" ? p.getInfo() : {};
+            return cfg.lastSerialVendorId && info.usbVendorId === cfg.lastSerialVendorId && (!cfg.lastSerialProductId || info.usbProductId === cfg.lastSerialProductId);
+          }) || (ports.length === 1 ? ports[0] : null);
+          if (match && !match.writable) {
+            const baud = parseInt(cfg.baudRate, 10) || 9600;
+            await match.open({ baudRate: baud });
+            this.thermalPrinterConn = {
+              type: "serial",
+              deviceName: `Serial / COM (${baud} baud)`,
+              usbDevice: null,
+              btDevice: null,
+              btCharacteristic: null,
+              serialPort: match,
+              networkHost: "",
+              networkPort: 9100,
+              androidAddress: ""
+            };
+            this.syncThermalPrinterStateFlags();
+          }
+          return;
+        }
+        if (cfg.lastConnType === "android-bt" && this.hasAndroidThermalBridge() && cfg.lastAndroidBtAddress) {
+          const res = JSON.parse(window.AndroidThermalBridge.connectBluetooth(cfg.lastAndroidBtAddress) || "{}");
+          if (res.ok) {
+            this.thermalPrinterConn = {
+              type: "android-bt",
+              deviceName: cfg.lastAndroidBtName || res.name || cfg.lastAndroidBtAddress,
+              usbDevice: null,
+              btDevice: null,
+              btCharacteristic: null,
+              serialPort: null,
+              networkHost: "",
+              networkPort: 9100,
+              androidAddress: cfg.lastAndroidBtAddress
+            };
+            this.syncThermalPrinterStateFlags();
+          }
+        }
+      } catch (err) {
+        console.warn("Thermal printer auto-reconnect skipped:", err);
+      }
+    };
+
+    window.App.disconnectThermalPrinter = async function(stayOnPage = false) {
+      const conn = this.thermalPrinterConn || {};
+      try {
+        if (conn.usbDevice && conn.usbDevice.opened) {
+          try {
+            await conn.usbDevice.releaseInterface(conn.usbInterface || 0);
+          } catch (relErr) {
+            console.warn("USB releaseInterface warning:", relErr);
+          }
+          await conn.usbDevice.close();
+        }
+        if (conn.btDevice && conn.btDevice.gatt?.connected) {
+          conn.btDevice.gatt.disconnect();
+        }
+        if (conn.serialPort) {
+          await conn.serialPort.close();
+        }
+        if ((conn.type === "android-bt" || conn.type === "android-usb") && this.hasAndroidThermalBridge()) {
+          window.AndroidThermalBridge.disconnect();
+        }
+      } catch (err) {
+        console.warn("Thermal printer disconnect warning:", err);
+      }
+      this.thermalPrinterConn = { type: null, deviceName: "", usbDevice: null, usbInterface: 0, usbEndpoint: 1, btDevice: null, btCharacteristic: null, serialPort: null, networkHost: "", networkPort: 9100, androidAddress: "" };
+      this.saveThermalPrinterConfig({ lastConnType: "" });
+      this.syncThermalPrinterStateFlags();
+      showToast(_txt("Printer disconnected", "প্রিন্টার সংযোগ বিচ্ছিন্ন করা হয়েছে"), "info");
       if (stayOnPage && this.currentView === "settings" && typeof renderSettings === "function") {
         renderSettings(document.getElementById("viewContainer"));
       } else {
@@ -63710,19 +64135,40 @@ window.App.deletePurchase = async function(purchaseId) {
       }
     };
 
-    // Send raw byte buffer over USB, Bluetooth BLE (chunked), or Serial COM port
+    // Listen for USB & Serial hardware unplug events
+    if (typeof navigator !== "undefined" && !window._smpThermalDisconnectListenersAttached) {
+      window._smpThermalDisconnectListenersAttached = true;
+      if (navigator.usb && typeof navigator.usb.addEventListener === "function") {
+        navigator.usb.addEventListener("disconnect", (event) => {
+          if (window.App?.thermalPrinterConn?.type === "usb" && window.App.thermalPrinterConn.usbDevice === event.device) {
+            window.App.thermalPrinterConn = { type: null, deviceName: "", usbDevice: null, usbInterface: 0, usbEndpoint: 1, btDevice: null, btCharacteristic: null, serialPort: null, networkHost: "", networkPort: 9100, androidAddress: "" };
+            window.App.syncThermalPrinterStateFlags();
+          }
+        });
+      }
+      if (navigator.serial && typeof navigator.serial.addEventListener === "function") {
+        navigator.serial.addEventListener("disconnect", (event) => {
+          if (window.App?.thermalPrinterConn?.type === "serial" && window.App.thermalPrinterConn.serialPort === event.target) {
+            window.App.thermalPrinterConn = { type: null, deviceName: "", usbDevice: null, usbInterface: 0, usbEndpoint: 1, btDevice: null, btCharacteristic: null, serialPort: null, networkHost: "", networkPort: 9100, androidAddress: "" };
+            window.App.syncThermalPrinterStateFlags();
+          }
+        });
+      }
+    }
+
+    // Send raw byte buffer over USB, Bluetooth BLE, Serial COM, LAN TCP 9100, or Android Native Bridge
     window.App.sendRawEscPosBytes = async function(payload) {
       const conn = this.thermalPrinterConn;
       if (!conn || !conn.type) throw new Error("No printer connected");
 
-      if (conn.type === "usb" && conn.usbDevice) {
+      if (conn.type === "usb" && conn.usbDevice && conn.usbDevice.opened) {
         const chunkSize = 4096;
         for (let i = 0; i < payload.length; i += chunkSize) {
           const slice = payload.slice(i, i + chunkSize);
           await conn.usbDevice.transferOut(conn.usbEndpoint || 1, slice);
         }
-      } else if (conn.type === "bluetooth" && conn.btCharacteristic) {
-        const chunkSize = 128; // Safe BLE MTU packet size across all pocket thermal printers
+      } else if (conn.type === "bluetooth" && conn.btCharacteristic && conn.btDevice?.gatt?.connected) {
+        const chunkSize = 128;
         for (let i = 0; i < payload.length; i += chunkSize) {
           const slice = payload.slice(i, i + chunkSize);
           if (conn.btCharacteristic.properties.writeWithoutResponse) {
@@ -63730,7 +64176,6 @@ window.App.deletePurchase = async function(purchaseId) {
           } else {
             await conn.btCharacteristic.writeValue(slice);
           }
-          // Brief 12ms pause between BLE packets prevents buffer overflow on 58mm printers
           await new Promise(r => setTimeout(r, 12));
         }
       } else if (conn.type === "serial" && conn.serialPort?.writable) {
@@ -63739,6 +64184,21 @@ window.App.deletePurchase = async function(purchaseId) {
           await writer.write(payload);
         } finally {
           writer.releaseLock();
+        }
+      } else if (conn.type === "network" && conn.networkHost) {
+        if (!window.SelfHostedSync?.sendNetworkThermalPrint) {
+          throw new Error("Network printer relay unavailable");
+        }
+        const b64 = this._escPosBytesToBase64(payload);
+        const res = await window.SelfHostedSync.sendNetworkThermalPrint(conn.networkHost, conn.networkPort || 9100, b64);
+        if (!res.ok) {
+          throw new Error(res.error || "Network printer send failed");
+        }
+      } else if ((conn.type === "android-bt" || conn.type === "android-usb") && this.hasAndroidThermalBridge()) {
+        const b64 = this._escPosBytesToBase64(payload);
+        const res = JSON.parse(window.AndroidThermalBridge.writeBase64(b64) || "{}");
+        if (!res.ok) {
+          throw new Error(res.error || "Android printer write failed");
         }
       } else {
         throw new Error("Printer stream unavailable");
@@ -63751,20 +64211,90 @@ window.App.deletePurchase = async function(purchaseId) {
         return showToast(isBn ? "আগে থার্মাল প্রিন্টার সংযুক্ত করুন" : "Please connect a thermal printer first", "warning");
       }
       try {
-        // ESC p m t1 t2 (Pin 2 & Pin 5 standard RJ11 pulse)
         const kickBytes = new Uint8Array([0x1B, 0x40, 0x1B, 0x70, 0x00, 0x19, 0xFA, 0x1B, 0x70, 0x01, 0x19, 0xFA]);
         await this.sendRawEscPosBytes(kickBytes);
-        showToast(isBn ? "ক্যাশ ড্রয়ার খোলার কমান্ড পাঠানো হয়েছে" : "Cash drawer kick pulse sent", "success");
+        showToast(isBn ? "ক্যাশ ড্রয়ার খোলার কমান্ড পাঠানো হয়েছে" : "Cash drawer kick pulse sent", "success");
       } catch (err) {
-        showToast(isBn ? "ক্যাশ ড্রয়ার খুলতে ত্রুটি হয়েছে" : "Failed to open cash drawer", "danger");
+        console.warn("Cash drawer kick failed:", err);
+        showToast(isBn ? "ক্যাশ ড্রয়ার খুলতে ত্রুটি হয়েছে" : "Failed to open cash drawer", "danger");
       }
     };
 
-    // Convert structured receipt lines into 1-Bit Monochrome ESC/POS Raster Bit Image (GS v 0)
-    // Supports centered headers ([H], [C]), two-column rows (left || right), double/single dividers, and 100% Bengali script
-    window.App.renderTextLinesToEscPosRasterBytes = function(rawText, widthMm = 80) {
-      const canvasWidth = widthMm === 58 ? 384 : 576; // 8 dots/mm standard (48 bytes or 72 bytes per row)
+    // Load an image data URL / same-origin URL safely for canvas rasterization
+    window.App._loadRasterImageSafe = function(src, timeoutMs = 2000) {
+      return new Promise((resolve) => {
+        if (!src || typeof src !== "string") return resolve(null);
+        const img = new Image();
+        let done = false;
+        const finish = (val) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(null), timeoutMs);
+        if (!src.startsWith("data:") && !src.startsWith("blob:")) {
+          img.crossOrigin = "anonymous";
+        }
+        img.onload = () => finish(img);
+        img.onerror = () => finish(null);
+        img.src = src;
+      });
+    };
+
+    // Encode a rendered canvas into 1-Bit Monochrome ESC/POS Raster Bit Image bands (GS v 0)
+    window.App._canvasToEscPosRasterBytes = function(canvas) {
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
       const bytesPerRow = canvasWidth / 8;
+      const ctx = canvas.getContext("2d");
+      const imgData = ctx.getImageData(0, 0, canvasWidth, canvasHeight).data;
+      const bandHeight = 24;
+      const chunks = [];
+      let totalLength = 0;
+
+      for (let yStart = 0; yStart < canvasHeight; yStart += bandHeight) {
+        const h = Math.min(bandHeight, canvasHeight - yStart);
+        const header = new Uint8Array([
+          0x1D, 0x76, 0x30, 0x00,
+          bytesPerRow & 0xFF, (bytesPerRow >> 8) & 0xFF,
+          h & 0xFF, (h >> 8) & 0xFF
+        ]);
+        const bitmap = new Uint8Array(bytesPerRow * h);
+        for (let row = 0; row < h; row++) {
+          const y = yStart + row;
+          for (let byteIdx = 0; byteIdx < bytesPerRow; byteIdx++) {
+            let byteVal = 0;
+            for (let bit = 0; bit < 8; bit++) {
+              const x = byteIdx * 8 + bit;
+              const pIdx = (y * canvasWidth + x) * 4;
+              const alpha = imgData[pIdx + 3];
+              if (alpha > 80) {
+                const lum = 0.299 * imgData[pIdx] + 0.587 * imgData[pIdx + 1] + 0.114 * imgData[pIdx + 2];
+                if (lum < 170) {
+                  byteVal |= (1 << (7 - bit));
+                }
+              }
+            }
+            bitmap[row * bytesPerRow + byteIdx] = byteVal;
+          }
+        }
+        chunks.push(header, bitmap);
+        totalLength += header.length + bitmap.length;
+      }
+
+      const result = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const c of chunks) {
+        result.set(c, offset);
+        offset += c.length;
+      }
+      return result;
+    };
+
+    // Convert structured text lines (+ optional rasterized images) into GS v 0 ESC/POS bytes
+    window.App.renderTextLinesToEscPosRasterBytes = function(rawText, widthMm = 80) {
+      const canvasWidth = widthMm === 58 ? 384 : 576;
       const baseFontSize = widthMm === 58 ? 20 : 22;
       const headerFontSize = widthMm === 58 ? 24 : 27;
       const lineHeight = Math.round(baseFontSize * 1.42);
@@ -63813,11 +64343,9 @@ window.App.deletePurchase = async function(purchaseId) {
           curY += 16;
           continue;
         }
-
-        // Heading marker [H]
         if (trimmed.startsWith("[H]")) {
           const clean = trimmed.slice(3).trim();
-          const fontSpec = `900 ${headerFontSize}px ${fontStack}`;
+          const fontSpec = `700 ${headerFontSize}px ${fontStack}`;
           const lines = wrapSegment(clean, maxTextWidth, fontSpec);
           for (const l of lines) {
             drawOps.push({ type: "center", text: l, y: curY, font: fontSpec });
@@ -63825,8 +64353,6 @@ window.App.deletePurchase = async function(purchaseId) {
           }
           continue;
         }
-
-        // Centered line marker [C]
         if (trimmed.startsWith("[C]")) {
           const clean = trimmed.slice(3).trim();
           const fontSpec = `700 ${baseFontSize}px ${fontStack}`;
@@ -63837,8 +64363,6 @@ window.App.deletePurchase = async function(purchaseId) {
           }
           continue;
         }
-
-        // Two-column row (left || right)
         if (trimmed.includes("||")) {
           const parts = trimmed.split("||");
           const leftStr = (parts[0] || "").trim();
@@ -63860,8 +64384,6 @@ window.App.deletePurchase = async function(purchaseId) {
           });
           continue;
         }
-
-        // Standard left-aligned text
         const fontSpec = `700 ${baseFontSize}px ${fontStack}`;
         const lines = wrapSegment(trimmed, maxTextWidth, fontSpec);
         for (const l of lines) {
@@ -63875,11 +64397,8 @@ window.App.deletePurchase = async function(purchaseId) {
       canvas.width = canvasWidth;
       canvas.height = canvasHeight;
       const ctx = canvas.getContext("2d");
-
-      // Crisp white background
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
       ctx.fillStyle = "#000000";
       ctx.textBaseline = "top";
 
@@ -63922,61 +64441,133 @@ window.App.deletePurchase = async function(purchaseId) {
         }
       }
 
-      const imgData = ctx.getImageData(0, 0, canvasWidth, canvasHeight).data;
-      const bandHeight = 24;
-      const chunks = [];
-      let totalLength = 0;
-
-      for (let yStart = 0; yStart < canvasHeight; yStart += bandHeight) {
-        const h = Math.min(bandHeight, canvasHeight - yStart);
-        // GS v 0 m xL xH yL yH d1...dk
-        const header = new Uint8Array([
-          0x1D, 0x76, 0x30, 0x00,
-          bytesPerRow & 0xFF, (bytesPerRow >> 8) & 0xFF,
-          h & 0xFF, (h >> 8) & 0xFF
-        ]);
-        const bitmap = new Uint8Array(bytesPerRow * h);
-        for (let row = 0; row < h; row++) {
-          const y = yStart + row;
-          for (let byteIdx = 0; byteIdx < bytesPerRow; byteIdx++) {
-            let byteVal = 0;
-            for (let bit = 0; bit < 8; bit++) {
-              const x = byteIdx * 8 + bit;
-              const pIdx = (y * canvasWidth + x) * 4;
-              const lum = 0.299 * imgData[pIdx] + 0.587 * imgData[pIdx + 1] + 0.114 * imgData[pIdx + 2];
-              if (lum < 170) {
-                byteVal |= (1 << (7 - bit));
-              }
-            }
-            bitmap[row * bytesPerRow + byteIdx] = byteVal;
-          }
-        }
-        chunks.push(header, bitmap);
-        totalLength += header.length + bitmap.length;
-      }
-
-      const result = new Uint8Array(totalLength);
-      let offset = 0;
-      for (const c of chunks) {
-        result.set(c, offset);
-        offset += c.length;
-      }
-      return result;
+      return this._canvasToEscPosRasterBytes(canvas);
     };
 
-    // Extract clean structured text from #printPreviewPaper (preserving centered titles, 2-column tables & totals)
-    window.App.extractFormattedReceiptTextFromDom = function(rootEl, charWidth = 48) {
-      if (!rootEl) return "";
-      const clone = rootEl.cloneNode(true);
-      clone.querySelectorAll(".receipt-watermark, button, script, style, svg, img").forEach(el => el.remove());
+    // Async raster renderer supporting text + centered logo & QR/barcode images
+    window.App.renderReceiptItemsToEscPosRasterBytes = async function(items, widthMm = 80) {
+      const hasImages = Array.isArray(items) && items.some(it => it && it.type === "image");
+      if (!hasImages) {
+        const plain = (items || []).filter(it => it && it.type === "text").map(it => it.text).join("\n");
+        return this.renderTextLinesToEscPosRasterBytes(plain, widthMm);
+      }
 
-      // Tag centered headers
+      const canvasWidth = widthMm === 58 ? 384 : 576;
+      const chunks = [];
+      let totalLen = 0;
+      const pushChunk = (bytes) => {
+        if (bytes && bytes.length) {
+          chunks.push(bytes);
+          totalLen += bytes.length;
+        }
+      };
+
+      for (const item of items) {
+        if (!item) continue;
+        if (item.type === "text" && item.text && item.text.trim()) {
+          pushChunk(this.renderTextLinesToEscPosRasterBytes(item.text, widthMm));
+        } else if (item.type === "image" && item.src) {
+          const img = await this._loadRasterImageSafe(item.src);
+          if (!img || !img.naturalWidth || !img.naturalHeight) continue;
+          const maxImgW = item.kind === "logo" ? Math.round(canvasWidth * 0.42) : Math.round(canvasWidth * 0.56);
+          const maxImgH = item.kind === "logo" ? 110 : 220;
+          const scale = Math.min(maxImgW / img.naturalWidth, maxImgH / img.naturalHeight, 1.5);
+          const drawW = Math.max(24, Math.round(img.naturalWidth * scale));
+          const drawH = Math.max(24, Math.round(img.naturalHeight * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = canvasWidth;
+          canvas.height = drawH + 16;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          const drawX = Math.round((canvasWidth - drawW) / 2);
+          ctx.drawImage(img, drawX, 8, drawW, drawH);
+          try {
+            pushChunk(this._canvasToEscPosRasterBytes(canvas));
+          } catch (taintErr) {
+            console.warn("Skipped cross-origin image during ESC/POS rasterization:", taintErr);
+          }
+        }
+      }
+
+      if (!totalLen) {
+        return this.renderTextLinesToEscPosRasterBytes("", widthMm);
+      }
+      const out = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const c of chunks) {
+        out.set(c, offset);
+        offset += c.length;
+      }
+      return out;
+    };
+
+    // Extract structured receipt items including logos & QR/barcode SVGs/IMGs for full raster printing
+    window.App.extractFormattedReceiptItemsFromDom = function(rootEl, charWidth = 48) {
+      if (!rootEl) return [];
+      const cfg = this.loadThermalPrinterConfig();
+      const allowImages = cfg.includeImages !== false;
+      const clone = rootEl.cloneNode(true);
+      clone.querySelectorAll(".receipt-watermark, button, script, style").forEach(el => el.remove());
+
+      const items = [];
+      let textCounter = 0;
+      const imgTokens = new Map();
+
+      if (allowImages) {
+        clone.querySelectorAll("img, svg").forEach((el) => {
+          const tag = el.tagName.toLowerCase();
+          if (tag === "svg") {
+            const w = parseFloat(el.getAttribute("width") || "0");
+            const h = parseFloat(el.getAttribute("height") || "0");
+            const vb = el.getAttribute("viewBox") || "";
+            if ((w > 0 && w < 28 && h > 0 && h < 28) && !el.closest(".receipt-code-block, .qr-code, [class*='qr'], [class*='barcode']")) {
+              el.remove();
+              return;
+            }
+            if (!el.getAttribute("xmlns")) el.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+            if (!el.getAttribute("width") && vb) {
+              const vbParts = vb.trim().split(/\s+/);
+              if (vbParts.length === 4) {
+                el.setAttribute("width", vbParts[2]);
+                el.setAttribute("height", vbParts[3]);
+              }
+            }
+            try {
+              const svgStr = new XMLSerializer().serializeToString(el);
+              const dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+              const token = `__SMP_IMG_TOKEN_${++textCounter}__`;
+              const isQr = !!(el.closest(".receipt-code-block, .qr-code, [class*='qr'], [class*='barcode']") || el.querySelectorAll("rect, path").length >= 4);
+              imgTokens.set(token, { type: "image", src: dataUrl, kind: isQr ? "qr" : "logo" });
+              const placeholder = document.createElement("div");
+              placeholder.textContent = `\n${token}\n`;
+              el.replaceWith(placeholder);
+            } catch (_) {
+              el.remove();
+            }
+          } else if (tag === "img") {
+            const src = (el.getAttribute("src") || "").trim();
+            if (!src || /^(javascript|vbscript):/i.test(src)) {
+              el.remove();
+              return;
+            }
+            const token = `__SMP_IMG_TOKEN_${++textCounter}__`;
+            const isLogo = !!el.closest(".receipt-logo, .shop-logo, header") || /logo/i.test(el.className || "") || /logo/i.test(el.alt || "");
+            imgTokens.set(token, { type: "image", src, kind: isLogo ? "logo" : "qr" });
+            const placeholder = document.createElement("div");
+            placeholder.textContent = `\n${token}\n`;
+            el.replaceWith(placeholder);
+          }
+        });
+      } else {
+        clone.querySelectorAll("svg, img").forEach(el => el.remove());
+      }
+
       clone.querySelectorAll("h1, h2, h3, .receipt-shop-name").forEach(h => {
         const txt = (h.innerText || h.textContent || "").replace(/\s+/g, " ").trim();
-        if (txt) h.textContent = `\n[H]${txt}\n`;
+        if (txt && !txt.includes("__SMP_IMG_TOKEN_")) h.textContent = `\n[H]${txt}\n`;
       });
 
-      // Format tables into clean two-column (left || right) rows with dividers
       clone.querySelectorAll("table").forEach(tbl => {
         const rowsOut = ["--------------------------------"];
         tbl.querySelectorAll("tr").forEach((tr, rIdx) => {
@@ -63985,9 +64576,7 @@ window.App.deletePurchase = async function(purchaseId) {
             const left = cells.slice(0, -1).join(" · ");
             const right = cells[cells.length - 1];
             rowsOut.push(`${left} || ${right}`);
-            if (rIdx === 0 && tr.querySelector("th")) {
-              rowsOut.push("--------------------------------");
-            }
+            if (rIdx === 0 && tr.querySelector("th")) rowsOut.push("--------------------------------");
           } else if (cells.length === 1) {
             rowsOut.push(cells[0]);
           }
@@ -63998,13 +64587,12 @@ window.App.deletePurchase = async function(purchaseId) {
         tbl.replaceWith(replacement);
       });
 
-      // Format flex space-between rows (like Subtotal, Discount, Grand Total) into two-column (left || right)
       clone.querySelectorAll("div").forEach(div => {
         const st = div.getAttribute("style") || "";
         if (st.includes("space-between") && div.children.length === 2 && !div.querySelector("div, table")) {
           const c1 = (div.children[0].innerText || div.children[0].textContent || "").replace(/\s+/g, " ").trim();
           const c2 = (div.children[1].innerText || div.children[1].textContent || "").replace(/\s+/g, " ").trim();
-          if (c1 && c2) {
+          if (c1 && c2 && !c1.includes("__SMP_IMG_TOKEN_") && !c2.includes("__SMP_IMG_TOKEN_")) {
             div.textContent = `\n${c1} || ${c2}\n`;
           }
         }
@@ -64014,10 +64602,71 @@ window.App.deletePurchase = async function(purchaseId) {
         .replace(/[ \t]+\n/g, "\n")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
-      return raw;
+
+      let textBuf = [];
+      const flushText = () => {
+        const joined = textBuf.join("\n").trim();
+        if (joined) items.push({ type: "text", text: joined });
+        textBuf = [];
+      };
+      for (const line of raw.split(/\r?\n/)) {
+        const t = line.trim();
+        if (imgTokens.has(t)) {
+          flushText();
+          items.push(imgTokens.get(t));
+        } else {
+          textBuf.push(line);
+        }
+      }
+      flushText();
+      return items;
     };
 
-    // Format structured text for raw ASCII mode (converts [H], [C], and || into space-padded ASCII columns)
+    // Text-only extractor kept for ASCII mode & backwards compatibility
+    window.App.extractFormattedReceiptTextFromDom = function(rootEl, charWidth = 48) {
+      if (!rootEl) return "";
+      const clone = rootEl.cloneNode(true);
+      clone.querySelectorAll(".receipt-watermark, button, script, style, svg, img").forEach(el => el.remove());
+
+      clone.querySelectorAll("h1, h2, h3, .receipt-shop-name").forEach(h => {
+        const txt = (h.innerText || h.textContent || "").replace(/\s+/g, " ").trim();
+        if (txt) h.textContent = `\n[H]${txt}\n`;
+      });
+
+      clone.querySelectorAll("table").forEach(tbl => {
+        const rowsOut = ["--------------------------------"];
+        tbl.querySelectorAll("tr").forEach((tr, rIdx) => {
+          const cells = Array.from(tr.querySelectorAll("th, td")).map(c => (c.innerText || c.textContent || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+          if (cells.length >= 2) {
+            const left = cells.slice(0, -1).join(" · ");
+            const right = cells[cells.length - 1];
+            rowsOut.push(`${left} || ${right}`);
+            if (rIdx === 0 && tr.querySelector("th")) rowsOut.push("--------------------------------");
+          } else if (cells.length === 1) {
+            rowsOut.push(cells[0]);
+          }
+        });
+        rowsOut.push("--------------------------------");
+        const replacement = document.createElement("div");
+        replacement.textContent = "\n" + rowsOut.join("\n") + "\n";
+        tbl.replaceWith(replacement);
+      });
+
+      clone.querySelectorAll("div").forEach(div => {
+        const st = div.getAttribute("style") || "";
+        if (st.includes("space-between") && div.children.length === 2 && !div.querySelector("div, table")) {
+          const c1 = (div.children[0].innerText || div.children[0].textContent || "").replace(/\s+/g, " ").trim();
+          const c2 = (div.children[1].innerText || div.children[1].textContent || "").replace(/\s+/g, " ").trim();
+          if (c1 && c2) div.textContent = `\n${c1} || ${c2}\n`;
+        }
+      });
+
+      return (clone.innerText || clone.textContent || "")
+        .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    };
+
     window.App.formatStructuredReceiptForAscii = function(structuredText, charWidth = 48) {
       const lines = String(structuredText || "").split(/\r?\n/);
       return lines.map(line => {
@@ -64045,19 +64694,15 @@ window.App.deletePurchase = async function(purchaseId) {
       const cfg = this.loadThermalPrinterConfig();
       const charWidth = cfg.paperWidthMm === 58 ? 32 : 48;
 
-      // Capture receipt text from Print Preview before anything else so it is never lost
       if (paperEl && mode === "PREVIEW") {
-        this._pendingEscPosReceiptText = this.extractFormattedReceiptTextFromDom(paperEl, charWidth);
-        if (this.printPreviewState) {
-          this._returnToPrintPreviewState = { ...this.printPreviewState };
-        }
+        this._capturePendingEscPosFromDom(paperEl);
       }
 
       if (!this.isDirectThermalPrinterConnected()) {
         showToast(
           isBn
-            ? "প্রথমে আপনার USB, Bluetooth বা Serial থার্মাল প্রিন্টার সংযুক্ত করুন"
-            : "Please connect your USB, Bluetooth, or Serial thermal printer first",
+            ? "প্রথমে USB, Bluetooth, Serial, LAN বা Android প্রিন্টার সংযুক্ত করুন"
+            : "Please connect a USB, Bluetooth, Serial, LAN, or Android thermal printer first",
           "info"
         );
         this.openThermalPrinterModal();
@@ -64065,16 +64710,19 @@ window.App.deletePurchase = async function(purchaseId) {
       }
 
       const conn = this.thermalPrinterConn;
-      const shopName = this.settings?.shopName || "বিসমিল্লাহ জেনারেল অ্যান্ড ডিপার্টমেন্টাল স্টোর";
+      const shopName = this.settings?.shopName || "Shop Management Pro";
       const shopAddr = this.settings?.shopAddress || "";
       const shopPhone = this.settings?.shopPhone || "";
 
       let bodyText = "";
+      let bodyItems = null;
 
-      if (mode === "PENDING" && this._pendingEscPosReceiptText) {
+      if (mode === "PENDING" && (this._pendingEscPosReceiptItems?.length || this._pendingEscPosReceiptText)) {
         bodyText = this._pendingEscPosReceiptText;
+        bodyItems = this._pendingEscPosReceiptItems;
       } else if (mode === "PREVIEW" && (paperEl || this._pendingEscPosReceiptText)) {
         bodyText = paperEl ? this.extractFormattedReceiptTextFromDom(paperEl, charWidth) : this._pendingEscPosReceiptText;
+        bodyItems = paperEl ? this.extractFormattedReceiptItemsFromDom(paperEl, charWidth) : this._pendingEscPosReceiptItems;
       } else {
         bodyText = [
           `[H]${shopName}`,
@@ -64083,37 +64731,42 @@ window.App.deletePurchase = async function(purchaseId) {
           "================================",
           `[C]${isBn ? "ডিরেক্ট থার্মাল প্রিন্টার টেস্ট স্লিপ" : "ESC/POS HARDWARE DIAGNOSTIC SLIP"}`,
           "--------------------------------",
-          `${isBn ? "তারিখ ও সময়:" : "Date/Time:"} || ${new Date().toLocaleTimeString()}`,
+          `${isBn ? "তারিখ ও সময়:" : "Date/Time:"} || ${new Date().toLocaleTimeString()}`,
           `${isBn ? "ডিভাইস:" : "Device:"} || ${conn.deviceName || "POS Printer"}`,
-          `${isBn ? "কানেকশন প্রোটোকল:" : "Protocol:"} || ${conn.type.toUpperCase()}`,
-          `${isBn ? "পেপার রোল মাপ:" : "Paper Roll:"} || ${cfg.paperWidthMm}mm (${cfg.paperWidthMm === 58 ? "384 dots" : "576 dots"})`,
-          `${isBn ? "প্রিন্ট এনকোডিং:" : "Encoding:"} || ${cfg.printMode === "text" ? "Fast ASCII" : "GS v 0 Raster"}`,
+          `${isBn ? "প্রোটোকল:" : "Protocol:"} || ${(conn.type || "").toUpperCase()}`,
+          `${isBn ? "পেপার রোল:" : "Paper Roll:"} || ${cfg.paperWidthMm}mm (${cfg.paperWidthMm === 58 ? "384 dots" : "576 dots"})`,
+          `${isBn ? "এনকোডিং:" : "Encoding:"} || ${cfg.printMode === "text" ? "Fast ASCII" : "GS v 0 Raster"}`,
           "--------------------------------",
-          `${isBn ? "বাংলা যুক্তাক্ষর টেস্ট:" : "Bengali Test:"} || ক্ষ, জ্ঞ, ঞ্চ, শ্র, ৳১,২৫০`,
-          `${isBn ? "অটো কাটার (GS V A):" : "Auto Cutter:"} || ${cfg.autoCut !== false ? "ON" : "OFF"}`,
+          `${isBn ? "বাংলা যুক্তাক্ষর:" : "Bengali Test:"} || ক্ষ, জ্ঞ, ঞ্চ, শ্র, ৳১,২৫০`,
+          `${isBn ? "অটো কাটার:" : "Auto Cutter:"} || ${cfg.autoCut !== false ? "ON" : "OFF"}`,
           "================================",
-          `[C]${isBn ? "✅ বাংলা ও ইংরেজি ফন্ট শতভাগ স্পষ্ট" : "✅ ESC/POS Printer Ready"}`
+          `[C]${isBn ? "বাংলা ও ইংরেজি প্রিন্ট প্রস্তুত" : "ESC/POS Printer Ready"}`
         ].filter(Boolean).join("\n");
       }
 
       try {
         showToast(isBn ? "থার্মাল প্রিন্টারে ডাটা পাঠানো হচ্ছে..." : "Sending data to thermal printer...", "info");
 
-        const initBytes = new Uint8Array([0x1B, 0x40]); // ESC @ Initialize printer
+        const initBytes = new Uint8Array([0x1B, 0x40]);
         let contentBytes;
         const cleanAsciiText = this.formatStructuredReceiptForAscii(bodyText, charWidth);
         const hasNonAscii = /[^\x00-\x7F]/.test(cleanAsciiText);
+        const hasRasterImages = Array.isArray(bodyItems) && bodyItems.some(it => it && it.type === "image");
 
-        if (cfg.printMode !== "text" || hasNonAscii) {
-          contentBytes = this.renderTextLinesToEscPosRasterBytes(bodyText, cfg.paperWidthMm);
+        if (cfg.printMode !== "text" || hasNonAscii || hasRasterImages) {
+          if (Array.isArray(bodyItems) && bodyItems.length) {
+            contentBytes = await this.renderReceiptItemsToEscPosRasterBytes(bodyItems, cfg.paperWidthMm);
+          } else {
+            contentBytes = this.renderTextLinesToEscPosRasterBytes(bodyText, cfg.paperWidthMm);
+          }
         } else {
           const encoder = new TextEncoder();
           contentBytes = encoder.encode(cleanAsciiText + "\n");
         }
 
         const feedCount = Math.max(1, parseInt(cfg.feedLines, 10) || 3);
-        const feedBytes = new Uint8Array([0x1B, 0x64, feedCount]); // ESC d n (Feed n lines)
-        const cutBytes = cfg.autoCut !== false ? new Uint8Array([0x1D, 0x56, 0x41, 0x10]) : new Uint8Array(0); // GS V A
+        const feedBytes = new Uint8Array([0x1B, 0x64, feedCount]);
+        const cutBytes = cfg.autoCut !== false ? new Uint8Array([0x1D, 0x56, 0x41, 0x10]) : new Uint8Array(0);
         const drawerBytes = cfg.openCashDrawer ? new Uint8Array([0x1B, 0x70, 0x00, 0x19, 0xFA]) : new Uint8Array(0);
 
         const totalLen = initBytes.length + contentBytes.length + feedBytes.length + cutBytes.length + drawerBytes.length;
@@ -64126,12 +64779,22 @@ window.App.deletePurchase = async function(purchaseId) {
         if (drawerBytes.length) { payload.set(drawerBytes, offset); offset += drawerBytes.length; }
 
         await this.sendRawEscPosBytes(payload);
-        showToast(isBn ? "সরাসরি থার্মাল প্রিন্টারে প্রিন্ট সম্পন্ন হয়েছে" : "Printed directly on thermal printer", "success");
+        showToast(isBn ? "সরাসরি থার্মাল প্রিন্টারে প্রিন্ট সম্পন্ন হয়েছে" : "Printed directly on thermal printer", "success");
       } catch (err) {
         console.error("ESC/POS Direct Print Error:", err);
-        showToast(isBn ? "ডিরেক্ট প্রিন্টে ত্রুটি: প্রিন্টারের সংযোগ বা পাওয়ার যাচাই করুন" : "Direct print failed: check printer connection", "danger");
+        showToast(isBn ? "ডিরেক্ট প্রিন্টে ত্রুটি: প্রিন্টারের সংযোগ বা পাওয়ার যাচাই করুন" : ("Direct print failed: " + (err?.message || "check printer connection")), "danger");
       }
     };
+
+    // Silently restore previously authorized USB, Serial, LAN, or Android BT printer on startup
+    if (typeof window !== "undefined" && !window._smpThermalAutoReconnectScheduled) {
+      window._smpThermalAutoReconnectScheduled = true;
+      setTimeout(() => {
+        if (window.App && typeof window.App.autoReconnectThermalPrinter === "function") {
+          window.App.autoReconnectThermalPrinter();
+        }
+      }, 1500);
+    }
 
     // ============================================================================
     // 9. LOYALTY POINTS & CUSTOMER CREDIT LIMIT CONTROL CENTER MODAL

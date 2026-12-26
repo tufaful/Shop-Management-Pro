@@ -40,6 +40,24 @@ ensurePermission('<uses-permission android:name="android.permission.CAMERA" />')
 ensurePermission(
   '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
 );
+ensurePermission(
+  '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />'
+);
+ensurePermission(
+  '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />'
+);
+ensurePermission(
+  '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />'
+);
+ensurePermission(
+  '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />'
+);
+if (!xml.includes("android.hardware.usb.host")) {
+  xml = xml.replace(
+    "</manifest>",
+    '    <uses-feature android:name="android.hardware.usb.host" android:required="false" />\n</manifest>'
+  );
+}
 
 if (!xml.includes('android:usesCleartextTraffic="true"')) {
   xml = xml.replace(
@@ -83,12 +101,26 @@ console.log("[patch-android-native] Updated res/xml/file_paths.xml");
 // 3. Write MainActivity.java with Safe Area Insets, SystemBar Contrast, PrintBridge, and FileBridge
 const mainActivityJava = `package com.tufaful.shopmanagementpro;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.PendingIntent;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothSocket;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.hardware.usb.UsbConstants;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbDeviceConnection;
+import android.hardware.usb.UsbEndpoint;
+import android.hardware.usb.UsbInterface;
+import android.hardware.usb.UsbManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -104,6 +136,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.Toast;
 
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -113,14 +147,30 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Set;
+import java.util.UUID;
 
 public class MainActivity extends BridgeActivity {
+    private static final String ACTION_USB_PERMISSION = "com.tufaful.shopmanagementpro.USB_PERMISSION";
+    private static final int REQ_BT_CONNECT = 4102;
+    private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb");
+
     private boolean isDarkTheme = false;
+    private final Object thermalLock = new Object();
+    private BluetoothSocket btSocket = null;
+    private OutputStream btOutStream = null;
+    private UsbDeviceConnection usbConnection = null;
+    private UsbInterface usbClaimedInterface = null;
+    private UsbEndpoint usbOutEndpoint = null;
+    private String activeThermalType = "";
+    private String activeThermalName = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -149,6 +199,55 @@ public class MainActivity extends BridgeActivity {
             webView.addJavascriptInterface(new SystemBridge(), "AndroidSystemBridge");
             webView.addJavascriptInterface(new PrintBridge(webView), "AndroidPrintBridge");
             webView.addJavascriptInterface(new FileBridge(), "AndroidFileBridge");
+            webView.addJavascriptInterface(new ThermalBridge(), "AndroidThermalBridge");
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        closeThermalConnections();
+        super.onDestroy();
+    }
+
+    private void closeThermalConnections() {
+        synchronized (thermalLock) {
+            try {
+                if (btOutStream != null) btOutStream.close();
+            } catch (Exception ignored) {}
+            try {
+                if (btSocket != null) btSocket.close();
+            } catch (Exception ignored) {}
+            try {
+                if (usbConnection != null && usbClaimedInterface != null) {
+                    usbConnection.releaseInterface(usbClaimedInterface);
+                }
+            } catch (Exception ignored) {}
+            try {
+                if (usbConnection != null) usbConnection.close();
+            } catch (Exception ignored) {}
+            btOutStream = null;
+            btSocket = null;
+            usbConnection = null;
+            usbClaimedInterface = null;
+            usbOutEndpoint = null;
+            activeThermalType = "";
+            activeThermalName = "";
+        }
+    }
+
+    private boolean hasBluetoothConnectPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
+        }
+        return true;
+    }
+
+    private BluetoothAdapter getBluetoothAdapterSafe() {
+        try {
+            BluetoothManager mgr = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+            return mgr != null ? mgr.getAdapter() : BluetoothAdapter.getDefaultAdapter();
+        } catch (Exception ignored) {
+            return null;
         }
     }
 
@@ -325,9 +424,300 @@ public class MainActivity extends BridgeActivity {
             }
         }
     }
+
+    private class ThermalBridge {
+        @JavascriptInterface
+        public boolean isAvailable() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public String getStatus() {
+            JSONObject out = new JSONObject();
+            synchronized (thermalLock) {
+                try {
+                    boolean connected = ("android-bt".equals(activeThermalType) && btSocket != null && btSocket.isConnected() && btOutStream != null)
+                        || ("android-usb".equals(activeThermalType) && usbConnection != null && usbOutEndpoint != null);
+                    out.put("connected", connected);
+                    out.put("type", connected ? activeThermalType : "");
+                    out.put("name", connected ? activeThermalName : "");
+                } catch (Exception ignored) {}
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        @SuppressLint("MissingPermission")
+        public String getPairedBluetoothPrinters() {
+            JSONObject out = new JSONObject();
+            try {
+                if (!hasBluetoothConnectPermission()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        runOnUiThread(() -> ActivityCompat.requestPermissions(
+                            MainActivity.this,
+                            new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN},
+                            REQ_BT_CONNECT
+                        ));
+                    }
+                    out.put("ok", false);
+                    out.put("needPermission", true);
+                    out.put("devices", new JSONArray());
+                    return out.toString();
+                }
+                BluetoothAdapter adapter = getBluetoothAdapterSafe();
+                if (adapter == null || !adapter.isEnabled()) {
+                    out.put("ok", false);
+                    out.put("error", "Bluetooth is disabled");
+                    out.put("devices", new JSONArray());
+                    return out.toString();
+                }
+                JSONArray list = new JSONArray();
+                Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+                if (bonded != null) {
+                    for (BluetoothDevice dev : bonded) {
+                        JSONObject item = new JSONObject();
+                        item.put("name", dev.getName() != null ? dev.getName() : "Bluetooth Device");
+                        item.put("address", dev.getAddress() != null ? dev.getAddress() : "");
+                        list.put(item);
+                    }
+                }
+                out.put("ok", true);
+                out.put("devices", list);
+            } catch (Exception e) {
+                try {
+                    out.put("ok", false);
+                    out.put("error", e.getMessage() != null ? e.getMessage() : "Bluetooth list error");
+                    out.put("devices", new JSONArray());
+                } catch (Exception ignored) {}
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        @SuppressLint("MissingPermission")
+        public String connectBluetooth(final String address) {
+            JSONObject out = new JSONObject();
+            try {
+                if (!hasBluetoothConnectPermission()) {
+                    out.put("ok", false);
+                    out.put("error", "Bluetooth permission not granted");
+                    return out.toString();
+                }
+                if (address == null || address.trim().isEmpty()) {
+                    out.put("ok", false);
+                    out.put("error", "Invalid Bluetooth address");
+                    return out.toString();
+                }
+                BluetoothAdapter adapter = getBluetoothAdapterSafe();
+                if (adapter == null || !adapter.isEnabled()) {
+                    out.put("ok", false);
+                    out.put("error", "Bluetooth is disabled");
+                    return out.toString();
+                }
+                closeThermalConnections();
+                BluetoothDevice device = adapter.getRemoteDevice(address.trim());
+                try { adapter.cancelDiscovery(); } catch (Exception ignored) {}
+                BluetoothSocket sock = device.createRfcommSocketToServiceRecord(SPP_UUID);
+                sock.connect();
+                OutputStream os = sock.getOutputStream();
+                synchronized (thermalLock) {
+                    btSocket = sock;
+                    btOutStream = os;
+                    activeThermalType = "android-bt";
+                    activeThermalName = device.getName() != null ? device.getName() : address.trim();
+                }
+                out.put("ok", true);
+                out.put("name", activeThermalName);
+            } catch (Exception e) {
+                closeThermalConnections();
+                try {
+                    out.put("ok", false);
+                    out.put("error", e.getMessage() != null ? e.getMessage() : "Bluetooth connection failed");
+                } catch (Exception ignored) {}
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public String getUsbPrinters() {
+            JSONObject out = new JSONObject();
+            JSONArray list = new JSONArray();
+            try {
+                UsbManager usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
+                if (usbManager != null) {
+                    HashMap<String, UsbDevice> deviceMap = usbManager.getDeviceList();
+                    for (UsbDevice dev : deviceMap.values()) {
+                        boolean hasBulkOut = false;
+                        for (int i = 0; i < dev.getInterfaceCount(); i++) {
+                            UsbInterface iface = dev.getInterface(i);
+                            int cls = iface.getInterfaceClass();
+                            if (cls == UsbConstants.USB_CLASS_MASS_STORAGE || cls == UsbConstants.USB_CLASS_HUB || cls == UsbConstants.USB_CLASS_HID) {
+                                continue;
+                            }
+                            for (int j = 0; j < iface.getEndpointCount(); j++) {
+                                UsbEndpoint ep = iface.getEndpoint(j);
+                                if (ep.getType() == UsbConstants.USB_ENDPOINT_XFER_BULK && ep.getDirection() == UsbConstants.USB_DIR_OUT) {
+                                    hasBulkOut = true;
+                                    break;
+                                }
+                            }
+                            if (hasBulkOut) break;
+                        }
+                        if (hasBulkOut) {
+                            JSONObject item = new JSONObject();
+                            item.put("deviceName", dev.getDeviceName());
+                            item.put("vendorId", dev.getVendorId());
+                            item.put("productId", dev.getProductId());
+                            String pName = dev.getProductName();
+                            item.put("productName", (pName != null && !pName.trim().isEmpty()) ? pName : ("USB Printer " + dev.getVendorId() + ":" + dev.getProductId()));
+                            list.put(item);
+                        }
+                    }
+                }
+                out.put("ok", true);
+                out.put("devices", list);
+            } catch (Exception e) {
+                try {
+                    out.put("ok", false);
+                    out.put("error", e.getMessage() != null ? e.getMessage() : "USB scan failed");
+                    out.put("devices", list);
+                } catch (Exception ignored) {}
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public String connectUsb(int vendorId, int productId) {
+            JSONObject out = new JSONObject();
+            try {
+                UsbManager usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
+                if (usbManager == null) {
+                    out.put("ok", false);
+                    out.put("error", "USB service unavailable");
+                    return out.toString();
+                }
+                UsbDevice target = null;
+                for (UsbDevice dev : usbManager.getDeviceList().values()) {
+                    if (dev.getVendorId() == vendorId && dev.getProductId() == productId) {
+                        target = dev;
+                        break;
+                    }
+                }
+                if (target == null) {
+                    out.put("ok", false);
+                    out.put("error", "USB printer not found");
+                    return out.toString();
+                }
+                if (!usbManager.hasPermission(target)) {
+                    Intent permIntent = new Intent(ACTION_USB_PERMISSION);
+                    permIntent.setPackage(getPackageName());
+                    int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0;
+                    PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, 0, permIntent, flags);
+                    usbManager.requestPermission(target, pi);
+                    out.put("ok", false);
+                    out.put("permissionRequested", true);
+                    return out.toString();
+                }
+                UsbInterface foundIface = null;
+                UsbEndpoint foundEp = null;
+                for (int i = 0; i < target.getInterfaceCount(); i++) {
+                    UsbInterface iface = target.getInterface(i);
+                    for (int j = 0; j < iface.getEndpointCount(); j++) {
+                        UsbEndpoint ep = iface.getEndpoint(j);
+                        if (ep.getType() == UsbConstants.USB_ENDPOINT_XFER_BULK && ep.getDirection() == UsbConstants.USB_DIR_OUT) {
+                            foundIface = iface;
+                            foundEp = ep;
+                            break;
+                        }
+                    }
+                    if (foundEp != null) break;
+                }
+                if (foundIface == null || foundEp == null) {
+                    out.put("ok", false);
+                    out.put("error", "No USB bulk OUT endpoint found");
+                    return out.toString();
+                }
+                closeThermalConnections();
+                UsbDeviceConnection conn = usbManager.openDevice(target);
+                if (conn == null || !conn.claimInterface(foundIface, true)) {
+                    if (conn != null) conn.close();
+                    out.put("ok", false);
+                    out.put("error", "Failed to open USB interface");
+                    return out.toString();
+                }
+                String pName = target.getProductName();
+                synchronized (thermalLock) {
+                    usbConnection = conn;
+                    usbClaimedInterface = foundIface;
+                    usbOutEndpoint = foundEp;
+                    activeThermalType = "android-usb";
+                    activeThermalName = (pName != null && !pName.trim().isEmpty()) ? pName : "USB Thermal Printer";
+                }
+                out.put("ok", true);
+                out.put("name", activeThermalName);
+            } catch (Exception e) {
+                closeThermalConnections();
+                try {
+                    out.put("ok", false);
+                    out.put("error", e.getMessage() != null ? e.getMessage() : "USB connection failed");
+                } catch (Exception ignored) {}
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public String writeBase64(String base64Data) {
+            JSONObject out = new JSONObject();
+            try {
+                if (base64Data == null || base64Data.trim().isEmpty()) {
+                    out.put("ok", false);
+                    out.put("error", "Empty print data");
+                    return out.toString();
+                }
+                byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                synchronized (thermalLock) {
+                    if ("android-bt".equals(activeThermalType) && btOutStream != null) {
+                        int chunk = 512;
+                        for (int i = 0; i < bytes.length; i += chunk) {
+                            int len = Math.min(chunk, bytes.length - i);
+                            btOutStream.write(bytes, i, len);
+                            btOutStream.flush();
+                        }
+                        out.put("ok", true);
+                    } else if ("android-usb".equals(activeThermalType) && usbConnection != null && usbOutEndpoint != null) {
+                        int chunk = 4096;
+                        for (int i = 0; i < bytes.length; i += chunk) {
+                            int len = Math.min(chunk, bytes.length - i);
+                            byte[] slice = new byte[len];
+                            System.arraycopy(bytes, i, slice, 0, len);
+                            int sent = usbConnection.bulkTransfer(usbOutEndpoint, slice, len, 5000);
+                            if (sent < 0) {
+                                throw new Exception("USB bulk transfer failed");
+                            }
+                        }
+                        out.put("ok", true);
+                    } else {
+                        out.put("ok", false);
+                        out.put("error", "No active Android thermal printer");
+                    }
+                }
+            } catch (Exception e) {
+                try {
+                    out.put("ok", false);
+                    out.put("error", e.getMessage() != null ? e.getMessage() : "Printer write failed");
+                } catch (Exception ignored) {}
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public void disconnect() {
+            closeThermalConnections();
+        }
+    }
 }
 `;
 
 fs.mkdirSync(path.dirname(mainActivityPath), { recursive: true });
 fs.writeFileSync(mainActivityPath, mainActivityJava, "utf8");
-console.log("[patch-android-native] Generated MainActivity.java with native Safe Area, PrintBridge & FileBridge");
+console.log("[patch-android-native] Generated MainActivity.java with Safe Area, PrintBridge, FileBridge & ThermalBridge");

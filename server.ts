@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import net from 'node:net';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
   ALLOWED_STORES,
@@ -627,6 +628,174 @@ app.post('/api/sync/batch', requireAuth, (req: AuthRequest, res: Response) => {
     console.error('Batch sync route failed:', error);
     const message = error instanceof Error ? error.message : 'Failed to save store data';
     res.status(500).json({ error: message });
+  }
+});
+
+// ============================================================================
+// LAN / Network Thermal Printer Relay (RAW TCP / JetDirect 9100-9109)
+// Enables ESC/POS printing from any browser, Safari, Firefox, mobile, or HTTP LAN origin.
+// Strictly restricted to private RFC1918 LAN IPv4 addresses or ALLOWED_PRINTER_HOSTS.
+// ============================================================================
+const MAX_THERMAL_PAYLOAD_BYTES = 512 * 1024; // 512 KB max per print job
+const MIN_PRINTER_PORT = 9100;
+const MAX_PRINTER_PORT = 9109;
+
+function getAllowedPrinterHosts(): Set<string> {
+  const raw = (process.env.ALLOWED_PRINTER_HOSTS || '').trim();
+  const out = new Set<string>();
+  if (raw) {
+    for (const part of raw.split(',')) {
+      const clean = part.trim().toLowerCase();
+      if (clean) out.add(clean);
+    }
+  }
+  return out;
+}
+
+function isPrivateLanIpv4(host: string): boolean {
+  const parts = host.split('.');
+  if (parts.length !== 4) return false;
+  const nums: number[] = [];
+  for (const p of parts) {
+    if (!/^\d{1,3}$/.test(p)) return false;
+    const n = Number(p);
+    if (!Number.isInteger(n) || n < 0 || n > 255) return false;
+    nums.push(n);
+  }
+  const [a, b] = nums;
+  // Allow only RFC1918 private LAN subnets (block loopback 127.x, link-local/metadata 169.254.x, 0.x, multicast, public IPs)
+  if (a === 10) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function validateNetworkPrinterTarget(
+  rawHost: unknown,
+  rawPort: unknown,
+): { ok: true; host: string; port: number } | { ok: false; error: string } {
+  if (typeof rawHost !== 'string') {
+    return { ok: false, error: 'Printer IP address is required.' };
+  }
+  const host = rawHost.trim().toLowerCase();
+  if (!host || host.length > 128) {
+    return { ok: false, error: 'Invalid printer IP address.' };
+  }
+
+  const allowedExtras = getAllowedPrinterHosts();
+  const isIpV4 = net.isIPv4(host);
+  if (isIpV4) {
+    if (!isPrivateLanIpv4(host) && !allowedExtras.has(host)) {
+      return {
+        ok: false,
+        error: 'Only private LAN IPv4 addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x) are allowed.',
+      };
+    }
+  } else if (!allowedExtras.has(host)) {
+    return {
+      ok: false,
+      error: 'Enter a valid private LAN IPv4 printer address (e.g. 192.168.1.200).',
+    };
+  }
+
+  const portNum = rawPort === undefined || rawPort === null || rawPort === '' ? 9100 : Number(rawPort);
+  if (!Number.isInteger(portNum) || portNum < MIN_PRINTER_PORT || portNum > MAX_PRINTER_PORT) {
+    return {
+      ok: false,
+      error: `Printer TCP port must be between ${MIN_PRINTER_PORT} and ${MAX_PRINTER_PORT} (default 9100).`,
+    };
+  }
+  return { ok: true, host, port: portNum };
+}
+
+function sendRawTcpToPrinter(host: string, port: number, payload: Buffer | null, timeoutMs = 4500): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const socket = new net.Socket();
+    let settled = false;
+
+    const finish = (err?: Error) => {
+      if (settled) return;
+      settled = true;
+      try {
+        socket.destroy();
+      } catch {
+        // ignore socket cleanup error
+      }
+      if (err) reject(err);
+      else resolve();
+    };
+
+    socket.setTimeout(timeoutMs);
+    socket.on('timeout', () => finish(new Error('Printer connection timed out. Check printer power, IP, and network.')));
+    socket.on('error', (err) => finish(err instanceof Error ? err : new Error('Failed to reach thermal printer.')));
+
+    socket.connect(port, host, () => {
+      if (!payload || payload.length === 0) {
+        socket.end();
+        finish();
+        return;
+      }
+      socket.write(payload, (writeErr) => {
+        if (writeErr) {
+          finish(writeErr instanceof Error ? writeErr : new Error('Failed to send data to printer.'));
+          return;
+        }
+        socket.end(() => finish());
+      });
+    });
+  });
+}
+
+app.post('/api/printer/network-test', requireAuth, async (req: AuthRequest, res: Response) => {
+  const target = validateNetworkPrinterTarget(req.body?.host, req.body?.port);
+  if (!target.ok) {
+    res.status(400).json({ ok: false, error: target.error });
+    return;
+  }
+  try {
+    await sendRawTcpToPrinter(target.host, target.port, null, 2500);
+    res.status(200).json({ ok: true, host: target.host, port: target.port });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unable to connect to network printer.';
+    console.warn('Network printer test failed:', target.host, target.port, message);
+    res.status(502).json({ ok: false, error: message });
+  }
+});
+
+app.post('/api/printer/network-print', requireAuth, async (req: AuthRequest, res: Response) => {
+  const target = validateNetworkPrinterTarget(req.body?.host, req.body?.port);
+  if (!target.ok) {
+    res.status(400).json({ ok: false, error: target.error });
+    return;
+  }
+
+  const rawBase64 = req.body?.dataBase64;
+  if (typeof rawBase64 !== 'string' || !rawBase64.trim()) {
+    res.status(400).json({ ok: false, error: 'Print payload is required.' });
+    return;
+  }
+  const cleanB64 = rawBase64.trim();
+  if (!/^[A-Za-z0-9+/=\r\n]+$/.test(cleanB64)) {
+    res.status(400).json({ ok: false, error: 'Invalid base64 print payload.' });
+    return;
+  }
+  const payload = Buffer.from(cleanB64, 'base64');
+  if (payload.length === 0) {
+    res.status(400).json({ ok: false, error: 'Empty print payload.' });
+    return;
+  }
+  if (payload.length > MAX_THERMAL_PAYLOAD_BYTES) {
+    res.status(413).json({ ok: false, error: 'Print payload exceeds maximum size (512 KB).' });
+    return;
+  }
+
+  try {
+    await sendRawTcpToPrinter(target.host, target.port, payload, 5000);
+    res.status(200).json({ ok: true, bytesSent: payload.length, host: target.host, port: target.port });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Failed to send print job to network printer.';
+    console.warn('Network printer job failed:', target.host, target.port, message);
+    res.status(502).json({ ok: false, error: message });
   }
 });
 

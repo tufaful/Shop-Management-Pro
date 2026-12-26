@@ -1093,7 +1093,9 @@ const selfHostedSync: SelfHostedSyncApi = {
         try {
           const errJson = (await res.json()) as { error?: string };
           if (errJson?.error) msg = errJson.error;
-        } catch {}
+        } catch (err) {
+          console.warn('Failed to parse backup error JSON:', err instanceof Error ? err.message : err);
+        }
         return { ok: false, error: msg };
       }
       const blob = await res.blob();
@@ -1127,7 +1129,9 @@ const selfHostedSync: SelfHostedSyncApi = {
         try {
           const data = (await res.json()) as { error?: string };
           if (data?.error) msg = data.error;
-        } catch {}
+        } catch (err) {
+          console.warn('Failed to parse factory reset error JSON:', err instanceof Error ? err.message : err);
+        }
         return { ok: false, error: msg };
       }
       setLastSyncedRev(0);

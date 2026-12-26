@@ -18,7 +18,7 @@
         if (savedAccent && validAccents[savedAccent]) {
           root.setAttribute("data-accent", savedAccent);
         } else {
-          root.setAttribute("data-accent", "blue");
+          root.setAttribute("data-accent", "teal");
         }
         var raw = localStorage.getItem("smp_font_prefs");
         if (!raw) return;
@@ -68,7 +68,8 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -340,7 +341,42 @@
         eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
         eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/>',
         heartPulse: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
-        wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>'
+        wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
+        plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+        minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
+        save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+        lightbulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+        bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+        mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+        phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/>',
+        link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+        database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+        cart: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+        dashboard: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+        folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>',
+        pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1Z"/>',
+        logOut: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+        helpCircle: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/>',
+        arrowLeft: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+        arrowRight: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+        filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+        calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="8" y1="18" x2="8.01" y2="18"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+        award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+        target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        paperclip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+        messageSquare: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>',
+        unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+        ban: '<circle cx="12" cy="12" r="10"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/>',
+        send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+        archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+        palette: '<circle cx="13.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="0.8" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/>',
+        shieldCheck: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+        arrowDownCircle: '<circle cx="12" cy="12" r="10"/><polyline points="8 12 12 16 16 12"/><line x1="12" y1="8" x2="12" y2="16"/>',
+        arrowUpCircle: '<circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/>',
+        bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16Z"/>',
+        hash: '<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>',
+        wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="0.8" fill="currentColor" stroke="none"/>',
+        pieChart: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10Z"/>'
       };
 
       var VIEW_ICON_MAP = {
@@ -409,7 +445,7 @@
         var s = size || 16;
         var path = GLYPHS[name] || GLYPHS.layoutGrid;
         var cls = "smp-svg-icon" + (extraClass ? " " + extraClass : "");
-        return '<svg class="' + cls + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+        return '<svg class="' + cls + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
       };
       window.smpIconForView = function(viewId, size, extraClass) {
         return window.smpIcon(VIEW_ICON_MAP[viewId] || "layoutGrid", size || 16, extraClass);
@@ -429,6 +465,196 @@
           }
         } catch (e) {}
       };
+
+      // Semantic UI Emoji -> Unified 1.75px Vector SVG Icon Upgrader (skips product/category thumbnails & print sheets)
+      var EMOJI_ICON_MAP = {
+        "✅": "checkCircle", "✓": "check", "☑": "checkCircle", "✔": "check",
+        "❌": "xCircle", "✕": "x", "✖": "x",
+        "🗑": "trash", "🧹": "trash",
+        "💵": "banknote", "💰": "coins", "💸": "banknote", "💲": "coins", "🪙": "coins",
+        "🔒": "lock", "🔐": "lock", "🔓": "unlock", "🔑": "key",
+        "⚠": "alertTriangle", "🚨": "alertTriangle", "❗": "alertTriangle",
+        "🏦": "landmark", "🏛": "landmark",
+        "📦": "package", "📥": "download", "📤": "upload", "📮": "inbox", "📭": "inbox", "📬": "inbox",
+        "📱": "smartphone", "📲": "smartphone", "💻": "dashboard", "🖥": "dashboard",
+        "🖨": "printer",
+        "➕": "plus", "➖": "minus",
+        "📅": "calendar", "📆": "calendar", "🗓": "calendar",
+        "🛡": "shieldCheck",
+        "✏": "edit", "🖊": "edit", "✍": "edit", "📝": "fileText",
+        "👤": "user", "👥": "users", "🧑‍💼": "user", "👑": "award",
+        "⚖": "scale",
+        "🚚": "truck", "🚛": "truck", "🛵": "truck",
+        "💾": "save",
+        "📜": "fileText", "📄": "fileText", "📃": "fileText", "📋": "clipboard", "📑": "layers", "🗒": "fileText", "📁": "folder", "📂": "folder", "🗂": "archive", "📚": "bookOpen", "📖": "bookOpen", "📕": "book", "📗": "book",
+        "⚡": "zap",
+        "🔍": "search", "🔎": "search",
+        "🔄": "refreshCw", "🔁": "repeat", "♻": "refreshCw", "↩": "rotateCcw", "↪": "arrowRight",
+        "💳": "creditCard", "🎫": "ticket", "🎟": "ticket", "🏷": "tag",
+        "💼": "briefcase", "🏢": "building", "🏪": "store", "🏠": "dashboard", "🏬": "store",
+        "💡": "lightbulb",
+        "📊": "barChart", "📈": "trendingUp", "📉": "trendingUp", "🥧": "pieChart",
+        "🛒": "cart", "🛍": "cart",
+        "🧾": "receipt",
+        "⏳": "hourglass", "⌛": "hourglass", "⏰": "clock", "🕐": "clock", "🕒": "clock", "🕰": "clock",
+        "🎁": "gift", "🎉": "", "🎊": "", "✨": "", "🔥": "", "👉": "", "👇": "",
+        "⭐": "star", "🌟": "star", "🏆": "award", "🎯": "target", "💎": "award",
+        "🔔": "bell", "🔕": "bell",
+        "📧": "mail", "✉": "mail", "📩": "mail",
+        "📞": "phone", "☎": "phone",
+        "🔗": "link", "🌐": "globe", "📶": "wifi", "📡": "wifi",
+        "🧮": "calculator", "📎": "paperclip", "💬": "messageSquare", "🗨": "messageSquare",
+        "🚫": "ban", "⛔": "ban", "⏸": "pause",
+        "📌": "pin", "📍": "pin", "🔖": "bookmark",
+        "❓": "helpCircle", "❔": "helpCircle", "ℹ": "info",
+        "🌙": "moon", "☀": "sun", "🌗": "sunMoon", "🎨": "palette",
+        "📷": "camera", "📸": "camera", "⚙": "settings", "🔧": "wrench", "🛠": "wrench", "🧰": "wrench", "🎛": "sliders",
+        "🚀": "send", "🧭": "compass", "🗄": "database", "🛢": "database", "☁": "cloud",
+        "👁": "eye", "🙈": "eyeOff", "❤️": "heartPulse", "❤": "heartPulse", "💓": "heartPulse",
+        "🔢": "hash", "🧮": "calculator"
+      };
+      // Strip decorative dots/squares inside badges & UI headings cleanly
+      var STRIP_DECORATIVE_RE = /[\u{1F7E0}-\u{1F7EB}\u{26AB}\u{26AA}\u{1F534}\u{1F535}\u{1F536}-\u{1F539}\u{FE0F}\u{200D}]/gu;
+      var EMOJI_KEYS = Object.keys(EMOJI_ICON_MAP).sort(function(a, b) { return b.length - a.length; });
+      var EMOJI_MATCH_RE = new RegExp(
+        "(" + EMOJI_KEYS.map(function(k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")[\uFE0E\uFE0F]?",
+        "g"
+      );
+      var UI_CHROME_SELECTOR = [
+        "button", "a.btn", "h1", "h2", "h3", "h4",
+        ".card-title", ".card-header", ".modal-title", ".modal-header",
+        ".stat-label", ".stat-badge", ".empty-state", ".nav-item", ".mobile-nav-item",
+        ".pill", ".sec-type-tab", ".toast-item", ".popover-item-icon",
+        ".setup-step-title", ".setup-card-title", ".setup-title", ".smp-srv-mod-title",
+        ".quick-action-title", ".more-item-icon", ".confirm-modal-icon", ".badge-btn",
+        "[data-smp-auto-icon]", ".pin-lock-title", ".pin-lock-sub"
+      ].join(",");
+      var SKIP_ANCESTOR_SELECTOR = ".pos-item-emoji,.pos-item-img,[data-keep-emoji],#printContainer,.print-paper-sheet,.print-preview-canvas,.product-emoji-picker,select,option,textarea,input,script,style,svg";
+
+      var _iconObserverBusy = false;
+      function _getIconSizeForEl(el) {
+        if (!el || !el.tagName) return 14;
+        var fs = 0;
+        try { fs = parseFloat(window.getComputedStyle(el).fontSize) || 14; } catch (e) { fs = 14; }
+        if (fs >= 28) return Math.min(34, Math.round(fs * 0.88));
+        if (fs >= 20) return 18;
+        if (fs >= 16) return 16;
+        if (el.matches && el.matches(".stat-badge,.pill,.btn-xs,.sec-type-tab")) return 13;
+        return 14;
+      }
+
+      function _replaceEmojisInElement(el) {
+        if (!el || el.nodeType !== 1) return;
+        if (el.closest && el.closest(SKIP_ANCESTOR_SELECTOR)) return;
+        var iconSize = _getIconSizeForEl(el);
+        var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+        var textNodes = [];
+        var n;
+        while ((n = walker.nextNode())) {
+          var v = n.nodeValue;
+          if (!v) continue;
+          if (n.parentElement && n.parentElement.closest && n.parentElement.closest(SKIP_ANCESTOR_SELECTOR)) continue;
+          EMOJI_MATCH_RE.lastIndex = 0;
+          STRIP_DECORATIVE_RE.lastIndex = 0;
+          if (EMOJI_MATCH_RE.test(v) || STRIP_DECORATIVE_RE.test(v)) {
+            textNodes.push(n);
+          }
+        }
+        for (var i = 0; i < textNodes.length; i++) {
+          var tn = textNodes[i];
+          var txt = tn.nodeValue || "";
+          // Don't replace standalone check/cross math inside normal prose unless it's mapped icon
+          if (el.matches && el.matches(".icon-btn") && txt.trim() === "✕") {
+            tn.parentNode.replaceChild(_svgToFrag(window.smpIcon("x", 16)), tn);
+            continue;
+          }
+          var clean = txt.replace(STRIP_DECORATIVE_RE, "");
+          EMOJI_MATCH_RE.lastIndex = 0;
+          if (!EMOJI_MATCH_RE.test(clean)) {
+            if (clean !== txt) tn.nodeValue = clean;
+            continue;
+          }
+          EMOJI_MATCH_RE.lastIndex = 0;
+          var frag = document.createDocumentFragment();
+          var lastIdx = 0;
+          var match;
+          while ((match = EMOJI_MATCH_RE.exec(clean)) !== null) {
+            if (match.index > lastIdx) {
+              frag.appendChild(document.createTextNode(clean.slice(lastIdx, match.index)));
+            }
+            var rawKey = match[1];
+            var iconName = Object.prototype.hasOwnProperty.call(EMOJI_ICON_MAP, rawKey) ? EMOJI_ICON_MAP[rawKey] : "";
+            if (iconName) {
+              var svgWrap = _svgToFrag(window.smpIcon(iconName, iconSize));
+              frag.appendChild(svgWrap);
+            }
+            lastIdx = match.index + match[0].length;
+          }
+          if (lastIdx < clean.length) {
+            frag.appendChild(document.createTextNode(clean.slice(lastIdx)));
+          }
+          if (tn.parentNode) {
+            tn.parentNode.replaceChild(frag, tn);
+          }
+        }
+      }
+
+      function _svgToFrag(svgHtml) {
+        var tpl = document.createElement("template");
+        tpl.innerHTML = svgHtml;
+        return tpl.content;
+      }
+
+      window.smpUpgradeUiIcons = function(rootEl) {
+        if (_iconObserverBusy) return;
+        _iconObserverBusy = true;
+        try {
+          var scope = rootEl || document.body;
+          if (!scope || !scope.querySelectorAll) return;
+          if (scope.matches && scope.matches(UI_CHROME_SELECTOR)) {
+            _replaceEmojisInElement(scope);
+          }
+          var els = scope.querySelectorAll(UI_CHROME_SELECTOR);
+          for (var i = 0; i < els.length; i++) {
+            _replaceEmojisInElement(els[i]);
+          }
+          // Also upgrade large standalone empty-state emoji boxes (e.g. font-size:32px/36px/40px/48px)
+          var bigIcons = scope.querySelectorAll('div[style*="font-size:28px"],div[style*="font-size:32px"],div[style*="font-size:36px"],div[style*="font-size:40px"],div[style*="font-size:42px"],div[style*="font-size:48px"]');
+          for (var j = 0; j < bigIcons.length; j++) {
+            var bEl = bigIcons[j];
+            if (bEl.children.length === 0 && (bEl.textContent || "").trim().length <= 4) {
+              _replaceEmojisInElement(bEl);
+            }
+          }
+        } catch (e) {} finally {
+          _iconObserverBusy = false;
+        }
+      };
+
+      // Observe dynamic view/modal/toast updates with lightweight rAF batching
+      var _pendingIconRaf = 0;
+      document.addEventListener("DOMContentLoaded", function() {
+        window.hydrateStaticVectorIcons(document);
+        window.smpUpgradeUiIcons(document.body);
+        if (typeof MutationObserver !== "function") return;
+        var targets = [
+          "viewContainer", "modalContainer", "confirmModalContent",
+          "pinLockScreen", "firstRunSetupOverlay", "toastContainer",
+          "leftDrawerContent", "headerMobilePopover"
+        ];
+        var observer = new MutationObserver(function() {
+          if (_iconObserverBusy || _pendingIconRaf) return;
+          _pendingIconRaf = window.requestAnimationFrame(function() {
+            _pendingIconRaf = 0;
+            window.hydrateStaticVectorIcons(document);
+            window.smpUpgradeUiIcons(document.body);
+          });
+        });
+        for (var i = 0; i < targets.length; i++) {
+          var node = document.getElementById(targets[i]);
+          if (node) observer.observe(node, { childList: true, subtree: true });
+        }
+      });
     })();
 
     // Single-File Inline PWA Engine: Dynamic Canvas PNG Icons, Web App Manifest, Service Worker & Connectivity Monitor
@@ -442,8 +668,8 @@
           if (!ctx) return "";
           var pad = isMaskable ? Math.round(size * 0.14) : Math.round(size * 0.04);
           var boxSize = size - pad * 2;
-          var radius = isMaskable ? 0 : Math.round(size * 0.22);
-          ctx.fillStyle = "#2563eb";
+          var radius = isMaskable ? 0 : Math.round(size * 0.16);
+          ctx.fillStyle = "#0f766e";
           if (isMaskable) {
             ctx.fillRect(0, 0, size, size);
           } else {
@@ -490,8 +716,8 @@
             start_url: "/",
             scope: "/",
             display: "standalone",
-            background_color: "#f8fafc",
-            theme_color: "#2563eb",
+            background_color: "#f4f5f7",
+            theme_color: "#0f766e",
             icons: [
               { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
               { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" },
@@ -499,10 +725,15 @@
             ]
           };
           var manifestUrl = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestObj));
-          var manifestLink = document.createElement("link");
-          manifestLink.rel = "manifest";
-          manifestLink.href = manifestUrl;
-          document.head.appendChild(manifestLink);
+          var manifestLink = document.querySelector('link[rel="manifest"]');
+          if (manifestLink) {
+            manifestLink.href = manifestUrl;
+          } else {
+            manifestLink = document.createElement("link");
+            manifestLink.rel = "manifest";
+            manifestLink.href = manifestUrl;
+            document.head.appendChild(manifestLink);
+          }
           window.App._pwaManifestReady = true;
         } catch (err) {}
 
@@ -582,7 +813,7 @@
           var bn = window.isBn;
           if (typeof window.App.openModal === "function") {
             window.App.openModal(
-              bn ? "📲 আইফোন / আইপ্যাডে অ্যাপ ইনস্টল করুন" : "📲 Install App on iPhone / iPad",
+              bn ? "আইফোন / আইপ্যাডে অ্যাপ ইনস্টল করুন" : "Install App on iPhone / iPad",
               '<div style="padding:8px 4px; font-size:13.5px; line-height:1.6;">' +
                 '<p style="margin-bottom:10px;">' + (bn ? '১. Safari ব্রাউজারের নিচের টুলবার থেকে <strong>Share (শেয়ার)</strong> আইকনে ট্যাপ করুন।' : '1. Tap the <strong>Share</strong> button in your Safari toolbar.') + '</p>' +
                 '<p>' + (bn ? '২. নিচে স্ক্রল করে <strong>Add to Home Screen</strong> অপশনে ট্যাপ করুন।' : '2. Scroll down and tap <strong>Add to Home Screen</strong>.') + '</p>' +
@@ -639,7 +870,7 @@
           <span style="font-size:10.5px; color:var(--text-muted);">Navigation & Features</span>
         </div>
       </div>
-      <button class="icon-btn" onclick="App.closeLeftDrawer()" style="width:34px; height:34px; border-radius:8px; font-size:16px; cursor:pointer;" title="Close Menu">✕</button>
+      <button class="icon-btn" onclick="App.closeLeftDrawer()" style="width:34px; height:34px; cursor:pointer;" title="Close Menu"><span data-smp-icon="x" data-smp-size="16"></span></button>
     </div>
     <div id="leftDrawerContent" style="flex:1; overflow-y:auto; padding:0;" onclick="App.handleDrawerItemClick(event)"></div>
   </div>
@@ -651,7 +882,7 @@
         <div class="desktop-sidebar-brand-logo" id="desktopSidebarLogo">SMP</div>
         <div class="desktop-sidebar-brand-text">
           <span class="desktop-sidebar-brand-title" id="desktopSidebarShopName">Shop Management Pro</span>
-          <span class="desktop-sidebar-brand-sub" data-en="Enterprise POS & ERP" data-bn="এন্টারপ্রাইজ পিওএস ও ইআরপি">এন্টারপ্রাইজ পিওএস ও ইআরপি</span>
+          <span class="desktop-sidebar-brand-sub" data-en="Enterprise POS & ERP" data-bn="এন্টারপ্রাইজ পিওএস ও ইআরপি">Enterprise POS & ERP</span>
         </div>
       </div>
       <button type="button" class="desktop-sidebar-toggle-btn" id="desktopSidebarToggleBtn" onclick="App.toggleDesktopSidebar()" title="Collapse / Expand Sidebar (Alt+S)">
@@ -662,7 +893,7 @@
     <div class="desktop-sidebar-search-wrap">
       <div class="desktop-sidebar-search-box">
         <span class="desktop-sidebar-search-icon" data-smp-icon="search" data-smp-size="14"></span>
-        <input type="text" id="desktopSidebarSearchInput" placeholder="মেনু খুঁজুন..." data-placeholder-en="Filter menu..." data-placeholder-bn="মেনু খুঁজুন..." oninput="App.filterDesktopSidebar(this.value)" autocomplete="off">
+        <input type="text" id="desktopSidebarSearchInput" placeholder="Filter menu..." data-placeholder-en="Filter menu..." data-placeholder-bn="মেনু খুঁজুন..." oninput="App.filterDesktopSidebar(this.value)" autocomplete="off">
       </div>
     </div>
 
@@ -670,38 +901,38 @@
       <!-- Group 1: Core & Sales -->
       <div class="desktop-nav-group" data-group-id="core_sales">
         <button type="button" class="desktop-nav-group-header" onclick="App.toggleDesktopSidebarGroup('core_sales')">
-          <span data-en="Sales & Operations" data-bn="বিক্রয় ও মূল কার্যক্রম">বিক্রয় ও মূল কার্যক্রম</span>
+          <span data-en="Sales & Operations" data-bn="বিক্রয় ও মূল কার্যক্রম">Sales & Operations</span>
           <span class="desktop-nav-group-chevron" data-smp-icon="chevronDown" data-smp-size="13"></span>
         </button>
         <div class="desktop-nav-group-items">
-          <button type="button" class="desktop-nav-item active" data-view="dashboard" onclick="App.navigate('dashboard')" title="ড্যাশবোর্ড (Dashboard)">
+          <button type="button" class="desktop-nav-item active" data-view="dashboard" onclick="App.navigate('dashboard')" title="Dashboard">
             <span class="desktop-nav-icon" data-smp-icon="dashboard" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Dashboard" data-bn="ড্যাশবোর্ড">ড্যাশবোর্ড</span>
+            <span class="desktop-nav-label" data-en="Dashboard" data-bn="ড্যাশবোর্ড">Dashboard</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="sales" onclick="App.navigate('sales')" title="বিক্রয় / পিওএস (POS Terminal)">
+          <button type="button" class="desktop-nav-item" data-view="sales" onclick="App.navigate('sales')" title="POS Terminal">
             <span class="desktop-nav-icon" data-smp-icon="cart" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Sales / POS" data-bn="বিক্রয় (POS)">বিক্রয় (POS)</span>
+            <span class="desktop-nav-label" data-en="Sales / POS" data-bn="বিক্রয় (POS)">Sales / POS</span>
             <span class="desktop-nav-badge">F2</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="invoices" onclick="App.navigate('invoices')" title="সকল বিক্রয় চালান (All Invoices)">
+          <button type="button" class="desktop-nav-item" data-view="invoices" onclick="App.navigate('invoices')" title="All Invoices">
             <span class="desktop-nav-icon" data-smp-icon="receipt" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Sales Invoices" data-bn="সকল বিক্রয় ইনভয়েস">সকল বিক্রয় ইনভয়েস</span>
+            <span class="desktop-nav-label" data-en="Sales Invoices" data-bn="সকল বিক্রয় ইনভয়েস">Sales Invoices</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="quotations" onclick="App.navigate('quotations')" title="প্রাইস কোটেশন ও এস্টিমেট (Quotations)">
+          <button type="button" class="desktop-nav-item" data-view="quotations" onclick="App.navigate('quotations')" title="Quotations">
             <span class="desktop-nav-icon" data-smp-icon="clipboard" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Quotations & Estimates" data-bn="প্রাইস কোটেশন">প্রাইস কোটেশন</span>
+            <span class="desktop-nav-label" data-en="Quotations & Estimates" data-bn="প্রাইস কোটেশন">Quotations & Estimates</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="sales_returns" onclick="App.navigate('sales_returns')" title="বিক্রয় ফেরত তালিকা (Sales Returns)">
+          <button type="button" class="desktop-nav-item" data-view="sales_returns" onclick="App.navigate('sales_returns')" title="Sales Returns">
             <span class="desktop-nav-icon" data-smp-icon="rotateCcw" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Sales Returns" data-bn="বিক্রয় ফেরত">বিক্রয় ফেরত</span>
+            <span class="desktop-nav-label" data-en="Sales Returns" data-bn="বিক্রয় ফেরত">Sales Returns</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="deliveries" onclick="App.navigate('deliveries')" title="ডেলিভারি ও কুরিয়ার ট্র্যাকিং (Delivery & Courier)">
+          <button type="button" class="desktop-nav-item" data-view="deliveries" onclick="App.navigate('deliveries')" title="Delivery & Courier">
             <span class="desktop-nav-icon" data-smp-icon="truck" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Delivery & Courier" data-bn="ডেলিভারি ও কুরিয়ার">ডেলিভারি ও কুরিয়ার</span>
+            <span class="desktop-nav-label" data-en="Delivery & Courier" data-bn="ডেলিভারি ও কুরিয়ার">Delivery & Courier</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="warranty_center" onclick="App.navigate('warranty_center')" title="ওয়ারেন্টি ও সার্ভিসিং সেন্টার (Warranty & RMA)">
+          <button type="button" class="desktop-nav-item" data-view="warranty_center" onclick="App.navigate('warranty_center')" title="Warranty & RMA">
             <span class="desktop-nav-icon" data-smp-icon="shield" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Warranty & Servicing" data-bn="ওয়ারেন্টি ও সার্ভিসিং">ওয়ারেন্টি ও সার্ভিসিং</span>
+            <span class="desktop-nav-label" data-en="Warranty & Servicing" data-bn="ওয়ারেন্টি ও সার্ভিসিং">Warranty & Servicing</span>
           </button>
         </div>
       </div>
@@ -709,57 +940,57 @@
       <!-- Group 2: Inventory & Procurement -->
       <div class="desktop-nav-group" data-group-id="inventory_proc">
         <button type="button" class="desktop-nav-group-header" onclick="App.toggleDesktopSidebarGroup('inventory_proc')">
-          <span data-en="Inventory & Purchase" data-bn="পণ্য ও ক্রয় ব্যবস্থাপনা">পণ্য ও ক্রয় ব্যবস্থাপনা</span>
+          <span data-en="Inventory & Purchase" data-bn="পণ্য ও ক্রয় ব্যবস্থাপনা">Inventory & Purchase</span>
           <span class="desktop-nav-group-chevron" data-smp-icon="chevronDown" data-smp-size="13"></span>
         </button>
         <div class="desktop-nav-group-items">
-          <button type="button" class="desktop-nav-item" data-view="products" onclick="App.navigate('products')" title="পণ্য তালিকা ও স্টক (Products & Stock)">
+          <button type="button" class="desktop-nav-item" data-view="products" onclick="App.navigate('products')" title="Products & Stock">
             <span class="desktop-nav-icon" data-smp-icon="package" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Products & Stock" data-bn="পণ্য ও স্টক">পণ্য ও স্টক</span>
+            <span class="desktop-nav-label" data-en="Products & Stock" data-bn="পণ্য ও স্টক">Products & Stock</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="purchases" onclick="App.navigate('purchases')" title="ক্রয় চালান ও স্টক ইন (Purchases)">
+          <button type="button" class="desktop-nav-item" data-view="purchases" onclick="App.navigate('purchases')" title="Purchases">
             <span class="desktop-nav-icon" data-smp-icon="download" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Purchase / Stock In" data-bn="ক্রয় (স্টক ইন)">ক্রয় (স্টক ইন)</span>
+            <span class="desktop-nav-label" data-en="Purchase / Stock In" data-bn="ক্রয় (স্টক ইন)">Purchase / Stock In</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="purchase_orders" onclick="App.navigate('purchase_orders')" title="ক্রয় অর্ডার / চাহিদাপত্র (Purchase Orders)">
+          <button type="button" class="desktop-nav-item" data-view="purchase_orders" onclick="App.navigate('purchase_orders')" title="Purchase Orders">
             <span class="desktop-nav-icon" data-smp-icon="filePlus" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Purchase Orders (PO)" data-bn="ক্রয় অর্ডার (PO)">ক্রয় অর্ডার (PO)</span>
+            <span class="desktop-nav-label" data-en="Purchase Orders (PO)" data-bn="ক্রয় অর্ডার (PO)">Purchase Orders (PO)</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="purchase_returns" onclick="App.navigate('purchase_returns')" title="ক্রয় ফেরত চালান (Purchase Returns)">
+          <button type="button" class="desktop-nav-item" data-view="purchase_returns" onclick="App.navigate('purchase_returns')" title="Purchase Returns">
             <span class="desktop-nav-icon" data-smp-icon="refreshCw" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Purchase Returns" data-bn="ক্রয় ফেরত">ক্রয় ফেরত</span>
+            <span class="desktop-nav-label" data-en="Purchase Returns" data-bn="ক্রয় ফেরত">Purchase Returns</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="stock_history" onclick="App.navigate('stock_history')" title="স্টক হিস্ট্রি ও ট্র্যাকিং (Stock History)">
+          <button type="button" class="desktop-nav-item" data-view="stock_history" onclick="App.navigate('stock_history')" title="Stock History">
             <span class="desktop-nav-icon" data-smp-icon="history" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Stock History" data-bn="স্টক হিস্ট্রি">স্টক হিস্ট্রি</span>
+            <span class="desktop-nav-label" data-en="Stock History" data-bn="স্টক হিস্ট্রি">Stock History</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="stock_audit" onclick="App.navigate('stock_audit')" title="ফিজিক্যাল স্টক অডিট ও মিলকরণ (Stock Audit)">
+          <button type="button" class="desktop-nav-item" data-view="stock_audit" onclick="App.navigate('stock_audit')" title="Stock Audit">
             <span class="desktop-nav-icon" data-smp-icon="search" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Physical Stock Audit" data-bn="স্টক অডিট ও মিলকরণ">স্টক অডিট ও মিলকরণ</span>
+            <span class="desktop-nav-label" data-en="Physical Stock Audit" data-bn="স্টক অডিট ও মিলকরণ">Physical Stock Audit</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="smart_reorder" onclick="App.navigate('smart_reorder')" title="স্মার্ট রি-অর্ডার ও বাজারের ফর্দ (Smart Reorder)">
+          <button type="button" class="desktop-nav-item" data-view="smart_reorder" onclick="App.navigate('smart_reorder')" title="Smart Reorder">
             <span class="desktop-nav-icon" data-smp-icon="trendingUp" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Smart Reorder List" data-bn="স্মার্ট রি-অর্ডার ফর্দ">স্মার্ট রি-অর্ডার ফর্দ</span>
+            <span class="desktop-nav-label" data-en="Smart Reorder List" data-bn="স্মার্ট রি-অর্ডার ফর্দ">Smart Reorder List</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="batches" onclick="App.navigate('batches')" title="ব্যাচ ও মেয়াদ ব্যবস্থাপনা (Batch Management)">
+          <button type="button" class="desktop-nav-item" data-view="batches" onclick="App.navigate('batches')" title="Batch Management">
             <span class="desktop-nav-icon" data-smp-icon="tag" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Batch & Lot Tracking" data-bn="ব্যাচ ও লট ট্র্যাকিং">ব্যাচ ও লট ট্র্যাকিং</span>
+            <span class="desktop-nav-label" data-en="Batch & Lot Tracking" data-bn="ব্যাচ ও লট ট্র্যাকিং">Batch & Lot Tracking</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="expiry" onclick="App.navigate('expiry')" title="মেয়াদ উত্তীর্ণ অ্যালার্ট (Expiry Alerts)">
+          <button type="button" class="desktop-nav-item" data-view="expiry" onclick="App.navigate('expiry')" title="Expiry Alerts">
             <span class="desktop-nav-icon" data-smp-icon="hourglass" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Expiry Alerts" data-bn="মেয়াদ উত্তীর্ণ অ্যালার্ট">মেয়াদ উত্তীর্ণ অ্যালার্ট</span>
+            <span class="desktop-nav-label" data-en="Expiry Alerts" data-bn="মেয়াদ উত্তীর্ণ অ্যালার্ট">Expiry Alerts</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="damage_register" onclick="App.navigate('damage_register')" title="ড্যামেজ ও নষ্ট পণ্য খাতা (Damage Register)">
+          <button type="button" class="desktop-nav-item" data-view="damage_register" onclick="App.navigate('damage_register')" title="Damage Register">
             <span class="desktop-nav-icon" data-smp-icon="alertTriangle" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Damage & Write-Off" data-bn="ড্যামেজ ও নষ্ট পণ্য">ড্যামেজ ও নষ্ট পণ্য</span>
+            <span class="desktop-nav-label" data-en="Damage & Write-Off" data-bn="ড্যামেজ ও নষ্ট পণ্য">Damage & Write-Off</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="barcode" onclick="App.navigate('barcode')" title="বারকোড ও প্রাইস ট্যাগ স্টুডিও (Barcode Studio)">
+          <button type="button" class="desktop-nav-item" data-view="barcode" onclick="App.navigate('barcode')" title="Barcode Studio">
             <span class="desktop-nav-icon" data-smp-icon="printer" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Barcode Label Studio" data-bn="বারকোড ও প্রাইস ট্যাগ">বারকোড ও প্রাইস ট্যাগ</span>
+            <span class="desktop-nav-label" data-en="Barcode Label Studio" data-bn="বারকোড ও প্রাইস ট্যাগ">Barcode Label Studio</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="categories" onclick="App.navigate('categories')" title="ক্যাটাগরি ও একক (Categories & Units)">
+          <button type="button" class="desktop-nav-item" data-view="categories" onclick="App.navigate('categories')" title="Categories & Units">
             <span class="desktop-nav-icon" data-smp-icon="layers" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Categories & Units" data-bn="ক্যাটাগরি ও একক">ক্যাটাগরি ও একক</span>
+            <span class="desktop-nav-label" data-en="Categories & Units" data-bn="ক্যাটাগরি ও একক">Categories & Units</span>
           </button>
         </div>
       </div>
@@ -767,29 +998,29 @@
       <!-- Group 3: Parties, CRM & Dues -->
       <div class="desktop-nav-group" data-group-id="parties_crm">
         <button type="button" class="desktop-nav-group-header" onclick="App.toggleDesktopSidebarGroup('parties_crm')">
-          <span data-en="Customers, Suppliers & Dues" data-bn="কাস্টমার, মহাজন ও বাকি">কাস্টমার, মহাজন ও বাকি</span>
+          <span data-en="Customers, Suppliers & Dues" data-bn="কাস্টমার, মহাজন ও বাকি">Customers, Suppliers & Dues</span>
           <span class="desktop-nav-group-chevron" data-smp-icon="chevronDown" data-smp-size="13"></span>
         </button>
         <div class="desktop-nav-group-items">
-          <button type="button" class="desktop-nav-item" data-view="customers" onclick="App.navigate('customers')" title="কাস্টমার অ্যাকাউন্ট ও খতিয়ান (Customers)">
+          <button type="button" class="desktop-nav-item" data-view="customers" onclick="App.navigate('customers')" title="Customers">
             <span class="desktop-nav-icon" data-smp-icon="users" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Customers" data-bn="কাস্টমার খতিয়ান">কাস্টমার খতিয়ান</span>
+            <span class="desktop-nav-label" data-en="Customers" data-bn="কাস্টমার খতিয়ান">Customers</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="suppliers" onclick="App.navigate('suppliers')" title="মহাজন তালিকা ও অ্যাকাউন্ট (Suppliers)">
+          <button type="button" class="desktop-nav-item" data-view="suppliers" onclick="App.navigate('suppliers')" title="Suppliers">
             <span class="desktop-nav-icon" data-smp-icon="truck" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Suppliers" data-bn="মহাজন খতিয়ান">মহাজন খতিয়ান</span>
+            <span class="desktop-nav-label" data-en="Suppliers" data-bn="মহাজন খতিয়ান">Suppliers</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="due" onclick="App.navigate('due')" title="বাকি খাতা ও তাগাদা (Due Ledger)">
+          <button type="button" class="desktop-nav-item" data-view="due" onclick="App.navigate('due')" title="Due Ledger">
             <span class="desktop-nav-icon" data-smp-icon="bookOpen" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Due Ledger Book" data-bn="বাকি খাতা (Due)">বাকি খাতা (Due)</span>
+            <span class="desktop-nav-label" data-en="Due Ledger Book" data-bn="বাকি খাতা (Due)">Due Ledger Book</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="emi_ledger" onclick="App.navigate('emi_ledger')" title="কিস্তি (EMI) খাতা (EMI Installments)">
+          <button type="button" class="desktop-nav-item" data-view="emi_ledger" onclick="App.navigate('emi_ledger')" title="EMI Installments">
             <span class="desktop-nav-icon" data-smp-icon="calendar" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="EMI Installments" data-bn="কিস্তি (EMI) খাতা">কিস্তি (EMI) খাতা</span>
+            <span class="desktop-nav-label" data-en="EMI Installments" data-bn="কিস্তি (EMI) খাতা">EMI Installments</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="loyalty_center" onclick="App.navigate('loyalty_center')" title="লয়্যালটি পয়েন্ট, মেম্বারশিপ ও কুপন (Loyalty & Coupons)">
+          <button type="button" class="desktop-nav-item" data-view="loyalty_center" onclick="App.navigate('loyalty_center')" title="Loyalty & Coupons">
             <span class="desktop-nav-icon" data-smp-icon="gift" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Loyalty & Coupons" data-bn="লয়্যালটি ও কুপন">লয়্যালটি ও কুপন</span>
+            <span class="desktop-nav-label" data-en="Loyalty & Coupons" data-bn="লয়্যালটি ও কুপন">Loyalty & Coupons</span>
           </button>
         </div>
       </div>
@@ -797,57 +1028,57 @@
       <!-- Group 4: Accounts, Finance & Reports -->
       <div class="desktop-nav-group" data-group-id="finance_reports">
         <button type="button" class="desktop-nav-group-header" onclick="App.toggleDesktopSidebarGroup('finance_reports')">
-          <span data-en="Finance, Accounts & Reports" data-bn="হিসাব, ক্যাশ ও রিপোর্ট">হিসাব, ক্যাশ ও রিপোর্ট</span>
+          <span data-en="Finance, Accounts & Reports" data-bn="হিসাব, ক্যাশ ও রিপোর্ট">Finance, Accounts & Reports</span>
           <span class="desktop-nav-group-chevron" data-smp-icon="chevronDown" data-smp-size="13"></span>
         </button>
         <div class="desktop-nav-group-items">
-          <button type="button" class="desktop-nav-item" data-view="cash_closing" onclick="App.navigate('cash_closing')" title="দৈনিক ক্যাশ ক্লোজিং (Daily Cash Closing)">
+          <button type="button" class="desktop-nav-item" data-view="cash_closing" onclick="App.navigate('cash_closing')" title="Daily Cash Closing">
             <span class="desktop-nav-icon" data-smp-icon="landmark" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Daily Cash Closing" data-bn="দৈনিক ক্যাশ ক্লোজিং">দৈনিক ক্যাশ ক্লোজিং</span>
+            <span class="desktop-nav-label" data-en="Daily Cash Closing" data-bn="দৈনিক ক্যাশ ক্লোজিং">Daily Cash Closing</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="cash_ledger" onclick="App.navigate('cash_ledger')" title="ক্যাশ খতিয়ান ও রোকড় বই (Cash Ledger)">
+          <button type="button" class="desktop-nav-item" data-view="cash_ledger" onclick="App.navigate('cash_ledger')" title="Cash Ledger">
             <span class="desktop-nav-icon" data-smp-icon="banknote" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Cash Book & Register" data-bn="ক্যাশ খতিয়ান (রোকড়)">ক্যাশ খতিয়ান (রোকড়)</span>
+            <span class="desktop-nav-label" data-en="Cash Book & Register" data-bn="ক্যাশ খতিয়ান (রোকড়)">Cash Book & Register</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="bank_ledger" onclick="App.navigate('bank_ledger')" title="ব্যাংক খতিয়ান ও ওয়ালেট (Bank & Mobile Wallets)">
+          <button type="button" class="desktop-nav-item" data-view="bank_ledger" onclick="App.navigate('bank_ledger')" title="Bank & Mobile Wallets">
             <span class="desktop-nav-icon" data-smp-icon="creditCard" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Bank & Mobile Banking" data-bn="ব্যাংক ও এমএফএস">ব্যাংক ও এমএফএস</span>
+            <span class="desktop-nav-label" data-en="Bank & Mobile Banking" data-bn="ব্যাংক ও এমএফএস">Bank & Mobile Banking</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="cheque_register" onclick="App.navigate('cheque_register')" title="চেক ও ব্যাংক ক্লিয়ারিং খাতা (Cheque & PDC)">
+          <button type="button" class="desktop-nav-item" data-view="cheque_register" onclick="App.navigate('cheque_register')" title="Cheque & PDC">
             <span class="desktop-nav-icon" data-smp-icon="ticket" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Cheque & PDC Register" data-bn="চেক ও ক্লিয়ারিং খাতা">চেক ও ক্লিয়ারিং খাতা</span>
+            <span class="desktop-nav-label" data-en="Cheque & PDC Register" data-bn="চেক ও ক্লিয়ারিং খাতা">Cheque & PDC Register</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="expenses" onclick="App.navigate('expenses')" title="খরচের খাতা (Expense Register)">
+          <button type="button" class="desktop-nav-item" data-view="expenses" onclick="App.navigate('expenses')" title="Expense Register">
             <span class="desktop-nav-icon" data-smp-icon="wallet" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Expenses" data-bn="খরচের খাতা">খরচের খাতা</span>
+            <span class="desktop-nav-label" data-en="Expenses" data-bn="খরচের খাতা">Expenses</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="income" onclick="App.navigate('income')" title="অন্যান্য আয়ের হিসাব (Other Income)">
+          <button type="button" class="desktop-nav-item" data-view="income" onclick="App.navigate('income')" title="Other Income">
             <span class="desktop-nav-icon" data-smp-icon="coins" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Other Income" data-bn="অন্যান্য আয়">অন্যান্য আয়</span>
+            <span class="desktop-nav-label" data-en="Other Income" data-bn="অন্যান্য আয়">Other Income</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="recurring" onclick="App.navigate('recurring')" title="রিপিটিং চার্জ ও বিল (Recurring Bills)">
+          <button type="button" class="desktop-nav-item" data-view="recurring" onclick="App.navigate('recurring')" title="Recurring Bills">
             <span class="desktop-nav-icon" data-smp-icon="repeat" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Recurring Bills" data-bn="মাসিক বাঁধাধরা বিল">মাসিক বাঁধাধরা বিল</span>
+            <span class="desktop-nav-label" data-en="Recurring Bills" data-bn="মাসিক বাঁধাধরা বিল">Recurring Bills</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="capital" onclick="App.navigate('capital')" title="মূলধন ও উত্তোলন (Capital & Drawings)">
+          <button type="button" class="desktop-nav-item" data-view="capital" onclick="App.navigate('capital')" title="Capital & Drawings">
             <span class="desktop-nav-icon" data-smp-icon="briefcase" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Capital & Drawings" data-bn="মূলধন ও উত্তোলন">মূলধন ও উত্তোলন</span>
+            <span class="desktop-nav-label" data-en="Capital & Drawings" data-bn="মূলধন ও উত্তোলন">Capital & Drawings</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="fixed_assets" onclick="App.navigate('fixed_assets')" title="স্থায়ী সম্পদ খাতা (Fixed Assets)">
+          <button type="button" class="desktop-nav-item" data-view="fixed_assets" onclick="App.navigate('fixed_assets')" title="Fixed Assets">
             <span class="desktop-nav-icon" data-smp-icon="building" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Fixed Assets" data-bn="স্থায়ী সম্পদ খাতা">স্থায়ী সম্পদ খাতা</span>
+            <span class="desktop-nav-label" data-en="Fixed Assets" data-bn="স্থায়ী সম্পদ খাতা">Fixed Assets</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="vat_ledger" onclick="App.navigate('vat_ledger')" title="ভ্যাট ও ট্যাক্স লেজার (VAT & Tax)">
+          <button type="button" class="desktop-nav-item" data-view="vat_ledger" onclick="App.navigate('vat_ledger')" title="VAT & Tax">
             <span class="desktop-nav-icon" data-smp-icon="scale" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="VAT & Tax Ledger" data-bn="ভ্যাট ও ট্যাক্স খতিয়ান">ভ্যাট ও ট্যাক্স খতিয়ান</span>
+            <span class="desktop-nav-label" data-en="VAT & Tax Ledger" data-bn="ভ্যাট ও ট্যাক্স খতিয়ান">VAT & Tax Ledger</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="inventory_valuation" onclick="App.navigate('inventory_valuation')" title="স্টক মূল্যায়ন রিপোর্ট (Inventory Valuation)">
+          <button type="button" class="desktop-nav-item" data-view="inventory_valuation" onclick="App.navigate('inventory_valuation')" title="Inventory Valuation">
             <span class="desktop-nav-icon" data-smp-icon="barChart" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Stock Valuation" data-bn="স্টক মূল্যায়ন রিপোর্ট">স্টক মূল্যায়ন রিপোর্ট</span>
+            <span class="desktop-nav-label" data-en="Stock Valuation" data-bn="স্টক মূল্যায়ন রিপোর্ট">Stock Valuation</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="reports" onclick="App.navigate('reports')" title="ব্যবসায়িক রিপোর্ট প্যানেল (Business Reports)">
+          <button type="button" class="desktop-nav-item" data-view="reports" onclick="App.navigate('reports')" title="Business Reports">
             <span class="desktop-nav-icon" data-smp-icon="trendingUp" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Business Reports" data-bn="ব্যবসায়িক রিপোর্ট">ব্যবসায়িক রিপোর্ট</span>
+            <span class="desktop-nav-label" data-en="Business Reports" data-bn="ব্যবসায়িক রিপোর্ট">Business Reports</span>
           </button>
         </div>
       </div>
@@ -855,46 +1086,46 @@
       <!-- Group 5: Staff, Tools & Administration -->
       <div class="desktop-nav-group" data-group-id="staff_system">
         <button type="button" class="desktop-nav-group-header" onclick="App.toggleDesktopSidebarGroup('staff_system')">
-          <span data-en="Staff, Security & System" data-bn="স্টাফ, নিরাপত্তা ও সেটিংস">স্টাফ, নিরাপত্তা ও সেটিংস</span>
+          <span data-en="Staff, Security & System" data-bn="স্টাফ, নিরাপত্তা ও সেটিংস">Staff, Security & System</span>
           <span class="desktop-nav-group-chevron" data-smp-icon="chevronDown" data-smp-size="13"></span>
         </button>
         <div class="desktop-nav-group-items">
-          <button type="button" class="desktop-nav-item" data-view="staff_payroll" onclick="App.navigate('staff_payroll')" title="স্টাফ বেতন, হাজিরা ও অগ্রিম (Staff & Payroll)">
+          <button type="button" class="desktop-nav-item" data-view="staff_payroll" onclick="App.navigate('staff_payroll')" title="Staff & Payroll">
             <span class="desktop-nav-icon" data-smp-icon="briefcase" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Staff & Payroll" data-bn="স্টাফ হাজিরা ও বেতন">স্টাফ হাজিরা ও বেতন</span>
+            <span class="desktop-nav-label" data-en="Staff & Payroll" data-bn="স্টাফ হাজিরা ও বেতন">Staff & Payroll</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="security" onclick="App.navigate('security')" title="সিকিউরিটি ও স্টাফ পারমিশন (Security & Permissions)">
+          <button type="button" class="desktop-nav-item" data-view="security" onclick="App.navigate('security')" title="Security & Permissions">
             <span class="desktop-nav-icon" data-smp-icon="lock" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Security & Permissions" data-bn="সিকিউরিটি ও পারমিশন">সিকিউরিটি ও পারমিশন</span>
+            <span class="desktop-nav-label" data-en="Security & Permissions" data-bn="সিকিউরিটি ও পারমিশন">Security & Permissions</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="backup" onclick="App.navigate('backup')" title="ব্যাকআপ ও ক্লাউড সিঙ্ক (Backup & Sync)">
+          <button type="button" class="desktop-nav-item" data-view="backup" onclick="App.navigate('backup')" title="Backup & Sync">
             <span class="desktop-nav-icon" data-smp-icon="cloud" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Backup & Data Hub" data-bn="ব্যাকআপ ও ডাটা হাব">ব্যাকআপ ও ডাটা হাব</span>
+            <span class="desktop-nav-label" data-en="Backup & Data Hub" data-bn="ব্যাকআপ ও ডাটা হাব">Backup & Data Hub</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="recycle_bin" onclick="App.navigate('recycle_bin')" title="স্মার্ট রিসাইকেল বিন (Recycle Bin)">
+          <button type="button" class="desktop-nav-item" data-view="recycle_bin" onclick="App.navigate('recycle_bin')" title="Recycle Bin">
             <span class="desktop-nav-icon" data-smp-icon="trash" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Recycle Bin" data-bn="রিসাইকেল বিন">রিসাইকেল বিন</span>
+            <span class="desktop-nav-label" data-en="Recycle Bin" data-bn="রিসাইকেল বিন">Recycle Bin</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="audit" onclick="App.navigate('audit')" title="সিস্টেম অডিট ও হেলথ চেক (System Audit)">
+          <button type="button" class="desktop-nav-item" data-view="audit" onclick="App.navigate('audit')" title="System Audit">
             <span class="desktop-nav-icon" data-smp-icon="shield" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="System Audit" data-bn="সিস্টেম অডিট">সিস্টেম অডিট</span>
+            <span class="desktop-nav-label" data-en="System Audit" data-bn="সিস্টেম অডিট">System Audit</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="settings" onclick="App.navigate('settings')" title="দোকানের মূল সেটিংস (Settings)">
+          <button type="button" class="desktop-nav-item" data-view="settings" onclick="App.navigate('settings')" title="Settings">
             <span class="desktop-nav-icon" data-smp-icon="settings" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="Settings" data-bn="মূল সেটিংস">মূল সেটিংস</span>
+            <span class="desktop-nav-label" data-en="Settings" data-bn="মূল সেটিংস">Settings</span>
           </button>
-          <button type="button" class="desktop-nav-item" data-view="help" onclick="App.navigate('help')" title="ইউজার ম্যানুয়াল ও গাইড (User Manual)">
+          <button type="button" class="desktop-nav-item" data-view="help" onclick="App.navigate('help')" title="User Manual">
             <span class="desktop-nav-icon" data-smp-icon="book" data-smp-size="16"></span>
-            <span class="desktop-nav-label" data-en="User Manual & Help" data-bn="ইউজার ম্যানুয়াল ও গাইড">ইউজার ম্যানুয়াল ও গাইড</span>
+            <span class="desktop-nav-label" data-en="User Manual & Help" data-bn="ইউজার ম্যানুয়াল ও গাইড">User Manual & Help</span>
           </button>
         </div>
       </div>
     </div>
 
     <div class="desktop-sidebar-footer">
-      <button type="button" class="desktop-sidebar-all-btn" onclick="App.openLeftDrawer()" title="সকল ফিচার ও মডিউল দেখুন (All Modules)">
+      <button type="button" class="desktop-sidebar-all-btn" onclick="App.openLeftDrawer()" title="All Modules">
         <span data-smp-icon="layoutGrid" data-smp-size="15"></span>
-        <span class="desktop-sidebar-all-label" data-en="All Modules Directory" data-bn="সকল মডিউল ডিরেক্টরি">সকল মডিউল ডিরেক্টরি</span>
+        <span class="desktop-sidebar-all-label" data-en="All Modules Directory" data-bn="সকল মডিউল ডিরেক্টরি">All Modules Directory</span>
       </button>
     </div>
   </aside>
@@ -906,12 +1137,12 @@
       <button class="icon-btn header-hamburger-btn" onclick="event.stopPropagation(); App.openLeftDrawer()" title="Open Navigation Menu" aria-label="Open Navigation Menu" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: var(--bg-surface-alt); border: 1px solid var(--border-color); color: var(--text-main); cursor: pointer; flex-shrink: 0;" data-smp-icon="menu" data-smp-size="19"></button>
       <div class="header-brand" onclick="App.navigate('dashboard')" title="Shop Management Pro Dashboard" style="cursor:pointer; user-select:none; display:flex; align-items:center; min-width:0;">
         <div class="smp-header-brand">
-          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0; filter:drop-shadow(0 2px 6px rgba(37,99,235,0.28));">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
             <defs>
               <linearGradient id="smpLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop id="smpLogoStop1" offset="0%" stop-color="#1d4ed8"/>
-                <stop id="smpLogoStop2" offset="50%" stop-color="#2563eb"/>
-                <stop id="smpLogoStop3" offset="100%" stop-color="#3b82f6"/>
+                <stop id="smpLogoStop1" offset="0%" stop-color="#115e59"/>
+                <stop id="smpLogoStop2" offset="50%" stop-color="#0f766e"/>
+                <stop id="smpLogoStop3" offset="100%" stop-color="#0d9488"/>
               </linearGradient>
               <linearGradient id="smpGlowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>

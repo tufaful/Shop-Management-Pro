@@ -20,7 +20,7 @@ Unlike subscription-based cloud POS systems that lock your records on third-part
 - **Smart QR Pairing & Direct Server Link:** Instantly link new Android APK installs or counter browsers to your shop server by scanning a **Pairing QR Code** or entering your server address.
 - **Live SQLite Telemetry & Database Dashboard:** Monitor database disk size (WAL engine), sync revisions, active records, tombstones, connected clients, and download encrypted server SQLite backups directly from Settings.
 - **Uninterrupted Counter Speed:** Sub-millisecond local IndexedDB reads/writes with background outbox sync keep billing instant even when Wi-Fi flickers.
-- **Bilingual UI & Thermal Receipts:** Full native support for **English 🇬🇧** and **Bengali (বাংলা) 🇧🇩** with instant switching.
+- **Bilingual UI & Thermal Receipts:** Full native support for **English 🇬🇧** (default) and **Bengali (বাংলা) 🇧🇩** with instant switching.
 
 👉 **Live Demo:** **[https://shopmanagementpro.netlify.app/](https://shopmanagementpro.netlify.app/)**  
 👉 **Complete Setup Guide:** **[INSTALL.md](INSTALL.md)**
@@ -164,11 +164,12 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 ## 🛠 Technical Stack & Architecture
 
-- **Frontend Core:** Lightweight `index.html` shell paired with split static assets in `public/` (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, and offline Service Worker `sw.js`) plus a Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
-- **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, role-aware sync sanitization, and atomic `BEGIN IMMEDIATE` multi-store commits.
+- **Frontend Core:** Lightweight `index.html` shell with a commercial **Graphite & Deep Teal ERP** design system, unified SVG iconography, formal accounting micro-copy, split static assets in `public/` (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, static `manifest.webmanifest`, and offline Service Worker `sw.js` `v8`), plus a Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
+- **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, role-aware sync sanitization, frame-safe HTTP security headers, route-scoped JSON limits (`1 MB` default, `20 MB` on sync routes), and atomic `BEGIN IMMEDIATE` multi-store commits.
+- **Verified Accounting Integrity:** Double-entry General Ledger with symmetric `roundMoney()` precision (half-away-from-zero, non-finite safe), split-payment net-cash change handling that guarantees Debit = Credit balance, and targeted COGS journal reversal on invoice edits.
 - **Real-Time WebSocket Sync:** Instant live multi-device synchronization via `/ws/sync` with fallback polling, auto-reconnect, and optional remote update toasts.
 - **Zero-Dependency Auth & Session Security:** Server-salted `scrypt` password hashing, timing-safe checks, RFC 6238 2FA TOTP verification, HMAC-SHA256 Bearer session tokens held in client memory, and **SQLite-persisted session revocation and login rate limiting**.
-- **Offline-First Resilience:** Local browser **IndexedDB** with write-through caching, **Service Worker app-shell precaching (`public/sw.js`)**, and persistent mutation outbox synchronization for uninterrupted offline operation.
+- **Offline-First Resilience:** Local browser **IndexedDB** with write-through caching, **Service Worker app-shell precaching (`public/sw.js` `v8`)**, static Web App Manifest (`public/manifest.webmanifest`), and persistent mutation outbox synchronization for uninterrupted offline operation.
 - **Dual-Mode Android APK & Pairing:** Capacitor 7 Android app supporting direct server connection via URL or scanned Pairing QR codes.
 
 ---
@@ -178,12 +179,12 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 ```text
 Shop-Management-Pro/
 ├── index.html                          # Lightweight app shell & boot loader (loads split public/ assets)
-├── server.ts                           # Self-hosted Express server (auth + WS sync + stats & backup)
+├── server.ts                           # Self-hosted Express server (security headers, auth, WS sync & backup)
 ├── src/
 │   ├── db/sqliteStore.ts               # Built-in Node.js SQLite (WAL) store, RBAC guards & telemetry
 │   ├── middleware/selfAuth.ts          # HMAC session verification with SQLite-backed token revocation
 │   └── sql-sync-client.ts              # Offline outbox + WebSocket real-time sync client
-├── public/                             # styles.css, qr-lib.js, app-core.js, icon.svg & sw.js (offline SW)
+├── public/                             # styles.css, qr-lib.js, app-core.js, icon.svg, manifest.webmanifest & sw.js (v8)
 ├── package.json & vite.config.ts       # Build scripts & Vite configuration
 ├── .env.example                        # Server database path & origin configuration template
 ├── capacitor.config.json               # Capacitor 7 Android wrapper configuration
@@ -210,7 +211,7 @@ When you launch **Shop Management Pro** for the first time, the **First-Run Setu
 2. **Connect to Existing Server (Direct Server Link):** Enter your self-hosted server URL or tap **Scan QR** to scan the **Pairing QR Code** from your main PC. Then sign in on the Lock Screen by typing your username and password/PIN (or 6-digit 2FA OTP).
 3. **Lock Screen Server Switch:** Use the **Server Connection** button right on the Lock Screen to switch servers or switch to standalone offline mode anytime before logging in.
 
-> **Security Notice:** All user passwords and PINs are securely salted and hashed via Node.js `scrypt` and client-side PBKDF2/SHA-256. Plaintext credentials are never saved, and public user directory listing is disabled for privacy. If an account forgets its password with 2FA enabled, reset it using a 6-digit Authenticator OTP code.
+> **Security Notice:** All user passwords and PINs are securely salted and hashed via Node.js `scrypt` and client-side PBKDF2/SHA-256. Plaintext credentials are never saved, and public user directory listing is disabled for privacy. If an account forgets its password with 2FA enabled, reset it using a 6-digit Authenticator OTP code. Note that the Android APK keeps local-network HTTP enabled for offline shop Wi-Fi router sync; always use HTTPS (e.g. Nginx + Certbot) for remote or public internet hosting.
 
 ---
 

@@ -119,9 +119,13 @@ export function resetSqliteDatabase(): void {
     dbInstance = null;
   }
   const dbPath = resolveDatabasePath();
-  try { if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath); } catch {}
-  try { if (fs.existsSync(dbPath + '-wal')) fs.unlinkSync(dbPath + '-wal'); } catch {}
-  try { if (fs.existsSync(dbPath + '-shm')) fs.unlinkSync(dbPath + '-shm'); } catch {}
+  for (const targetPath of [dbPath, dbPath + '-wal', dbPath + '-shm']) {
+    try {
+      if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+    } catch (err) {
+      console.error(`Failed to remove SQLite file during reset (${targetPath}):`, err);
+    }
+  }
 }
 
 export function getSqliteDb(): DatabaseSync {

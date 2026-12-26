@@ -50,8 +50,22 @@ const HOST = '0.0.0.0';
 getSqliteDb();
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '20mb' }));
-app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+
+// Frame-safe HTTP security headers (preserves embedded preview iframe and LAN sync)
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
+
+// Route-scoped payload limits: 20mb only for large sync payloads, 1mb default everywhere else
+const syncJsonParser = express.json({ limit: '20mb' });
+app.use(['/api/sync/batch', '/api/auth/sync-users'], syncJsonParser);
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Origin allowlist for self-hosted web, LAN, and Capacitor Android APK (no wildcard CORS)
 const STATIC_ALLOWED_ORIGINS = new Set<string>([
@@ -672,7 +686,9 @@ async function startServer() {
       if (!wsClient.authenticated && wsClient.readyState === WebSocket.OPEN) {
         try {
           wsClient.send(JSON.stringify({ type: 'auth:error', error: 'Authentication timeout' }));
-        } catch {}
+        } catch (err) {
+          console.warn('WebSocket auth timeout notify failed:', err instanceof Error ? err.message : err);
+        }
         wsClient.close(4001, 'Authentication timeout');
       }
     }, 6000);
@@ -695,7 +711,9 @@ async function startServer() {
           if (!verified) {
             try {
               wsClient.send(JSON.stringify({ type: 'auth:error', error: 'Invalid or expired session token' }));
-            } catch {}
+            } catch (err) {
+              console.warn('WebSocket auth error notify failed:', err instanceof Error ? err.message : err);
+            }
             wsClient.close(4001, 'Invalid session token');
             return;
           }
@@ -778,7 +796,9 @@ async function startServer() {
     for (const client of wss.clients) {
       try {
         client.close(1001, 'Server shutting down');
-      } catch {}
+      } catch (err) {
+        console.warn('WebSocket shutdown close failed:', err instanceof Error ? err.message : err);
+      }
     }
     server.close(() => {
       console.log('HTTP server closed.');

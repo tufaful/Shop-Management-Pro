@@ -1,7 +1,7 @@
 /* Shop Management Pro — Offline-First Service Worker */
-const CACHE_NAME = 'smp-app-shell-v3';
+const CACHE_NAME = 'smp-app-shell-v8';
 const FONT_CACHE_NAME = 'smp-fonts-v1';
-const PRECACHE_URLS = ['/', '/icon.svg', '/styles.css', '/qr-lib.js', '/app-core.js'];
+const PRECACHE_URLS = ['/', '/icon.svg', '/manifest.webmanifest', '/styles.css', '/qr-lib.js', '/app-core.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

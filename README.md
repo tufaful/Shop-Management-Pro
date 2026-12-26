@@ -156,21 +156,25 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 ## 🖨️ Multi-Format Thermal & Invoice Print Engine
 
-- **ESC/POS Thermal Receipts:** 80mm and 58mm direct USB/Bluetooth/Serial and browser print layouts with custom headers, footers, QR verification, and PAID/DUE stamp seals.
+- **Unified ESC/POS Direct Thermal Engine (58mm & 80mm):**
+  - **Browser Direct (Chrome/Edge on `https://` or `localhost`):** WebUSB, WebBluetooth (BLE), and WebSerial/COM (`9600–115200` baud) with unplug detection and automatic USB/Serial reconnect on page reload.
+  - **LAN / Wi-Fi Network Relay (`TCP 9100–9109`):** Authenticated server relay (`/api/printer/network-test` and `/api/printer/network-print`) restricted to private LAN IPv4 subnets (or `ALLOWED_PRINTER_HOSTS`), enabling 1-click ESC/POS printing from Safari, Firefox, mobile browsers, and HTTP LAN origins.
+  - **Android APK Native Bridge (`AndroidThermalBridge`):** Built-in Bluetooth Classic (SPP/RFCOMM) and USB OTG printing directly from the Android APK without third-party apps.
+  - **Bengali, Logo & QR Raster (`GS v 0`):** Renders crisp 1-bit monochrome Bengali text, shop logos, and QR/barcode graphics alongside auto paper cut (`GS V A`) and RJ11 cash drawer kick (`ESC p`).
 - **Standard Commercial Invoices:** A4, A5, and Legal invoice layouts with custom theme colors and watermarks.
-- **Labels & Ledgers:** Multi-column barcode sticker sheets, customer/supplier statements, and daily cash closing printouts.
+- **Labels, Barcode & Non-ESC/POS Printers:** Multi-column barcode sticker sheets, statements, and daily cash closing printouts. Label printers (`TSPL`/`ZPL`/`EPL`) and Windows GDI-only printers are supported via standard browser/system print preview.
 
 ---
 
 ## 🛠 Technical Stack & Architecture
 
-- **Frontend Core:** Lightweight `index.html` shell with a commercial **Graphite & Deep Teal ERP** design system, unified SVG iconography, formal accounting micro-copy, split static assets in `public/` (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, static `manifest.webmanifest`, and offline Service Worker `sw.js` `v8`), plus a Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
-- **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, role-aware sync sanitization, frame-safe HTTP security headers, route-scoped JSON limits (`1 MB` default, `20 MB` on sync routes), and atomic `BEGIN IMMEDIATE` multi-store commits.
+- **Frontend Core:** Lightweight `index.html` shell with a commercial **Graphite & Deep Teal ERP** design system, unified SVG iconography, formal accounting micro-copy, split static assets in `public/` (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, static `manifest.webmanifest`, and offline Service Worker `sw.js` `v9`), plus a Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
+- **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, role-aware sync sanitization, frame-safe HTTP security headers, route-scoped JSON limits (`1 MB` default, `20 MB` on sync routes), authenticated LAN thermal printer relay (`TCP 9100–9109`, private-LAN validated, `512 KB` max payload), and atomic `BEGIN IMMEDIATE` multi-store commits.
 - **Verified Accounting Integrity:** Double-entry General Ledger with symmetric `roundMoney()` precision (half-away-from-zero, non-finite safe), split-payment net-cash change handling that guarantees Debit = Credit balance, and targeted COGS journal reversal on invoice edits.
 - **Real-Time WebSocket Sync:** Instant live multi-device synchronization via `/ws/sync` with fallback polling, auto-reconnect, and optional remote update toasts.
 - **Zero-Dependency Auth & Session Security:** Server-salted `scrypt` password hashing, timing-safe checks, RFC 6238 2FA TOTP verification, HMAC-SHA256 Bearer session tokens held in client memory, and **SQLite-persisted session revocation and login rate limiting**.
-- **Offline-First Resilience:** Local browser **IndexedDB** with write-through caching, **Service Worker app-shell precaching (`public/sw.js` `v8`)**, static Web App Manifest (`public/manifest.webmanifest`), and persistent mutation outbox synchronization for uninterrupted offline operation.
-- **Dual-Mode Android APK & Pairing:** Capacitor 7 Android app supporting direct server connection via URL or scanned Pairing QR codes.
+- **Offline-First Resilience:** Local browser **IndexedDB** with write-through caching, **Service Worker app-shell precaching (`public/sw.js` `v9`)**, static Web App Manifest (`public/manifest.webmanifest`), and persistent mutation outbox synchronization for uninterrupted offline operation.
+- **Dual-Mode Android APK & Pairing:** Capacitor 7 Android app with native Safe Area, `PrintBridge`, `FileBridge`, and `ThermalBridge` (`Bluetooth Classic SPP` + `USB OTG`), supporting direct server connection via URL or scanned Pairing QR codes.
 
 ---
 
@@ -184,18 +188,20 @@ Shop-Management-Pro/
 │   ├── db/sqliteStore.ts               # Built-in Node.js SQLite (WAL) store, RBAC guards & telemetry
 │   ├── middleware/selfAuth.ts          # HMAC session verification with SQLite-backed token revocation
 │   └── sql-sync-client.ts              # Offline outbox + WebSocket real-time sync client
-├── public/                             # styles.css, qr-lib.js, app-core.js, icon.svg, manifest.webmanifest & sw.js (v8)
+├── public/                             # styles.css, qr-lib.js, app-core.js, icon.svg, manifest.webmanifest & sw.js (v9)
+├── scripts/
+│   └── patch-android-native.mjs        # Android native bridges (Safe Area, PrintBridge, FileBridge & ThermalBridge)
 ├── package.json & vite.config.ts       # Build scripts & Vite configuration
-├── .env.example                        # Server database path & origin configuration template
+├── .env.example                        # Server database path, CORS origins & ALLOWED_PRINTER_HOSTS template
 ├── capacitor.config.json               # Capacitor 7 Android wrapper configuration
-├── INSTALL.md                          # Complete setup, LAN, VPS, APK & pairing QR guide
+├── INSTALL.md                          # Complete setup, LAN, VPS, APK, thermal printer & pairing QR guide
 ├── SUGGESTIONS.md                      # Improvement & roadmap suggestions
 ├── LICENSE                             # GNU General Public License v3.0 (GPL-3.0)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/                 # Bug report & feature request templates
 │   └── workflows/
 │       ├── build-apk.yml               # Automated GitHub Actions Android APK workflow
-│       └── ci.yml                      # Continuous integration check workflow
+│       └── ci.yml                      # Continuous integration check workflow (`npm ci --legacy-peer-deps`)
 └── docs/
     ├── suggestion.md                   # Architecture reference notes
     └── screenshots/                    # 19 live application screenshots

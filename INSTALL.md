@@ -315,11 +315,27 @@ Because `data/` and `.env` are excluded from Git, updating from `https://github.
 
 ---
 
-## 8. Quick Troubleshooting
+## 8. Thermal Printer Setup (ESC/POS)
+
+Open **Settings → Invoice & Print → Direct Thermal Printer (ESC/POS)** (or click **Direct ESC/POS** inside any Print Preview) and choose the method matching your device:
+
+| Mode | Where It Works | Notes |
+| :--- | :--- | :--- |
+| **WebUSB / WebBluetooth (BLE) / WebSerial** | Desktop Chrome / Edge on **`https://`** or **`http://localhost`** | First-time browser permission prompt required. USB, Serial (`9600–115200` baud), and LAN auto-reconnect after reload; BLE requires a click to reconnect. |
+| **Wi-Fi / LAN Network Printer (`TCP 9100–9109`)** | **All browsers** (Chrome, Safari, Firefox, mobile) & **HTTP LAN** | Relayed securely through your shop's `server.ts` on the same LAN. Private LAN IPv4 addresses (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`) are allowed by default; add extra hosts via `ALLOWED_PRINTER_HOSTS` in `.env`. |
+| **Android APK Native (`Bluetooth Classic SPP` / `USB OTG`)** | **Shop Management Pro Android APK** | Pair Bluetooth printers in Android Settings first, then grant **Nearby Devices / Bluetooth** (or **USB** for OTG cables) when prompted. *(Requires an APK built from the latest release.)* |
+
+> **Compatibility Note:** Direct ESC/POS mode works with most 58mm and 80mm receipt printers (Epson, Xprinter receipt series, Rongta, Hoin, Gprinter, Bixolon, POS-58/80, and Star in ESC/POS mode) including Bengali raster text, shop logos, QR codes, auto-cut, and RJ11 cash drawer kick. Label/barcode printers (`TSPL`/`ZPL`/`EPL`) and Windows GDI-only printers should use the standard **Print Preview** dialog.
+
+---
+
+## 9. Quick Troubleshooting
 
 - **Counter PC or APK cannot reach Server PC / Termux phone:** Confirm all devices are on the same Wi-Fi/hotspot, verify the host IP (`ipconfig` / `hostname -I` / Android Wi-Fi settings), and ensure TCP port `3000` is allowed in the Server PC firewall.
 - **`node:sqlite` error when starting server:** Check `node -v` and upgrade to **Node.js v22.5 or newer** (Node.js 18 and 20 are not supported).
 - **`esbuild` install script blocked or build fails:** Run `npm install-scripts ls`, approve the listed `esbuild` entries, then run `npm rebuild esbuild` and `npm run build`.
+- **WebUSB / WebBluetooth / WebSerial shows unavailable on LAN IP:** Browsers block these APIs on non-HTTPS LAN origins (`http://192.168.x.x:3000`). Use **Wi-Fi/LAN Network Printer (`TCP 9100`)**, enable HTTPS, or use the **Android APK**.
+- **LAN Network Printer (`TCP 9100`) cannot connect:** Ensure the shop server (`server.ts`) runs on the **same local network** as the printer, verify the printer's static IP and port (`9100–9109`), and run **Test** in the ESC/POS modal.
 - **Termux server stops when phone screen locks:** Disable Battery Optimization for Termux in Android Settings and run `termux-wake-lock` before `npm start`.
 - **Temporary Wi-Fi outage during billing:** Keep billing normally—offline changes queue safely in IndexedDB and sync to SQLite automatically once the server reconnects.
 - **`git pull --ff-only` rejected:** Run `git status` to inspect local edits (such as `package.json` modified by `allowScripts`) and preserve or resolve them before pulling.

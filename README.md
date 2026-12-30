@@ -130,16 +130,18 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 ## ✨ Key Enterprise Capabilities
 
 - **🛒 Point of Sale (POS) & Billing:** USB/Bluetooth/camera barcode scanning, dynamic category bar, split payments (Cash, Bank, bKash, Nagad, Rocket, Upay, Credit Due), held carts, live customer balance tracking, and EMI installment plans.
+- **📑 Unified Horizontal Tab Navigation:** High-productivity horizontal tabs across 7 primary management hubs (Settings, Due Ledger, Reports Hub, Categories & Units, Staff & HR Payroll, System Audit Center, and Accounting Center Modal) replacing cumbersome dropdowns while retaining multi-select filter criteria.
+- **⚡ 1-Click Business Mode Presets:** Built-in business mode presets (**Simple Shop**, **Electronics & Mobile**, **Wholesale & Distribution**, and **All Features / Full ERP**) with smart recommendations during First-Run Setup (Step 4) and in Settings to keep navigation lean and fast.
 - **📊 12-Tab Enterprise Reports Hub:** Executive P&L, sales & purchase ledgers, expense tracking, customer dues with 1-click WhatsApp reminders, product/category analytics, courier COD reconciliation, fixed asset valuation, damage losses, payroll, VAT ledger, and 1-click CSV exports.
 - **📦 Inventory, Batches & Expiry:** Multi-unit SKU pricing, batch expiry alerts, barcode sticker print studio, smart stock reorder suggestions, and full stock audit/reconciliation.
 - **🏦 Multi-Account Finance & Cash Closing:** Manage cash drawers, commercial banks, mobile banking accounts, inter-account transfers, and daily shift cash closing variance logs.
 - **👔 HR, Payroll, Warranty & Operations:** Staff directory, monthly salary vouchers, leave registers, serialized warranty/repair lifecycle tracking, combo bundles, and loyalty points.
-- **🔒 Role-Based Security & Encrypted Vault:** Owner/Manager/Cashier RBAC permissions, Master PIN scope locks, 2FA TOTP Authenticator, financial lock dates, soft-delete Recycle Bin, and AES-256 encrypted backups.
+- **🔒 Granular Security Scopes & Encrypted Vault:** Owner/Manager/Cashier RBAC permissions, 7 independently toggleable Master PIN scope locks (Settings access, Reports/Valuation, Cash Closing, Invoices/Edits, Deletions/Recycle Bin, Data Export, Backup Restore), permanent protection for critical operations (Data Reset, Clear Logs, Fiscal Closing/Unlock), 2FA TOTP Authenticator, financial lock dates, soft-delete Recycle Bin, and AES-256 encrypted backups.
 - **🖥️ Self-Hosted Server & Pairing QR:** Link Android APKs and multi-device counters instantly via Pairing QR codes and monitor live database telemetry from the Settings dashboard.
 
 ---
 
-## 📋 Complete Module Directory (35+ Modules)
+## 📋 Complete Module Directory (43+ Modules)
 
 | Domain | Included Modules |
 | :--- | :--- |
@@ -149,8 +151,8 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 | **Customers & Dues** | Customer Directory · Due Book & Promises · 1-Click WhatsApp Reminders · Collection Slips · Loyalty Points |
 | **Finance & Accounts** | Cash Book · Bank & MFS Accounts · Daily Cash Closing · Operating Expenses · Other Income · VAT Ledger · Capital Account · Recurring Payments |
 | **Enterprise Ops** | Courier & COD Tracking · Fixed Assets Valuation · Damage Write-offs · HR & Payroll · Staff Leaves · Warranty Center · Combo Packs |
-| **Reports & Audits** | 12-Tab Reports Hub · Profit & Loss Statement · Inventory Valuation · Stock Audit & Ledger Reconciliation |
-| **Security & System** | Owner/Staff Lock Screen · 2FA TOTP · Master PIN Locks · Financial Lock Date · Recycle Bin · Vault Backup · Pairing QR & Server Dashboard |
+| **Reports & Audits** | 12-Tab Reports Hub · Profit & Loss Statement · Inventory Valuation · Stock Audit & Ledger Reconciliation · System Audit Center |
+| **Security & System** | Owner/Staff Lock Screen · 2FA TOTP · 7 Granular Master PIN Scope Locks · Financial Lock Date · Recycle Bin · Vault Backup · Pairing QR & Server Dashboard |
 
 ---
 
@@ -168,12 +170,12 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 ## 🛠 Technical Stack & Architecture
 
-- **Frontend Core:** Lightweight `index.html` shell with a commercial **Graphite & Deep Teal ERP** design system, unified SVG iconography, formal accounting micro-copy, split static assets in `public/` (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, static `manifest.webmanifest`, and offline Service Worker `sw.js` `v9`), plus a Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
+- **Frontend Core:** Lightweight `index.html` shell with a commercial **Graphite & Deep Teal ERP** design system, unified SVG iconography, formal accounting micro-copy, modular CSS in `public/css/` (`01-core-base.css`, `02-layout-desktop.css`, `03-screen-components.css`, `04-print-thermal.css`), 12 modular JavaScript layers in `public/js/` (`01-core-db-i18n.js` to `12-staff-erp-permissions.js`), `qr-lib.js`, `icon.svg`, static `manifest.webmanifest`, and resilient offline Service Worker `sw.js` (`v25`), plus a Vite-bundled TypeScript sync bridge (`src/sql-sync-client.ts`).
 - **Self-Hosted Server & Database:** Express (`server.ts`) powered by **Node.js 22.5+ built-in `node:sqlite`** in **WAL mode**, parameterized prepared statements, role-aware sync sanitization, frame-safe HTTP security headers, route-scoped JSON limits (`1 MB` default, `20 MB` on sync routes), authenticated LAN thermal printer relay (`TCP 9100–9109`, private-LAN validated, `512 KB` max payload), and atomic `BEGIN IMMEDIATE` multi-store commits.
 - **Verified Accounting Integrity:** Double-entry General Ledger with symmetric `roundMoney()` precision (half-away-from-zero, non-finite safe), split-payment net-cash change handling that guarantees Debit = Credit balance, and targeted COGS journal reversal on invoice edits.
 - **Real-Time WebSocket Sync:** Instant live multi-device synchronization via `/ws/sync` with fallback polling, auto-reconnect, and optional remote update toasts.
 - **Zero-Dependency Auth & Session Security:** Server-salted `scrypt` password hashing, timing-safe checks, RFC 6238 2FA TOTP verification, HMAC-SHA256 Bearer session tokens held in client memory, and **SQLite-persisted session revocation and login rate limiting**.
-- **Offline-First Resilience:** Local browser **IndexedDB** with write-through caching, **Service Worker app-shell precaching (`public/sw.js` `v9`)**, static Web App Manifest (`public/manifest.webmanifest`), and persistent mutation outbox synchronization for uninterrupted offline operation.
+- **Offline-First Resilience:** Local browser **IndexedDB** with write-through caching, **Service Worker app-shell precaching (`public/sw.js` `v25`)**, static Web App Manifest (`public/manifest.webmanifest`), and persistent mutation outbox synchronization for uninterrupted offline operation.
 - **Dual-Mode Android APK & Pairing:** Capacitor 7 Android app with native Safe Area, `PrintBridge`, `FileBridge`, and `ThermalBridge` (`Bluetooth Classic SPP` + `USB OTG`), supporting direct server connection via URL or scanned Pairing QR codes.
 
 ---
@@ -182,20 +184,26 @@ All screenshots below are **live captures directly from Shop Management Pro**.
 
 ```text
 Shop-Management-Pro/
-├── index.html                          # Lightweight app shell & boot loader (loads split public/ assets)
+├── index.html                          # Lightweight app shell & boot loader (loads modular public/ assets)
 ├── server.ts                           # Self-hosted Express server (security headers, auth, WS sync & backup)
 ├── src/
 │   ├── db/sqliteStore.ts               # Built-in Node.js SQLite (WAL) store, RBAC guards & telemetry
 │   ├── middleware/selfAuth.ts          # HMAC session verification with SQLite-backed token revocation
 │   └── sql-sync-client.ts              # Offline outbox + WebSocket real-time sync client
-├── public/                             # styles.css, qr-lib.js, app-core.js, icon.svg, manifest.webmanifest & sw.js (v9)
+├── public/                             # Public static assets & modular bundles:
+│   ├── css/                            # 4 modular CSS sheets (01-core-base to 04-print-thermal)
+│   ├── js/                             # 12 modular JS layers (01-core-db-i18n to 12-staff-erp-permissions)
+│   ├── qr-lib.js                       # Compact standalone QR code generator & camera decoder
+│   ├── icon.svg                        # Vector application icon
+│   ├── manifest.webmanifest            # Offline PWA manifest
+│   └── sw.js                           # Offline-first Service Worker cache engine (v25)
 ├── scripts/
 │   └── patch-android-native.mjs        # Android native bridges (Safe Area, PrintBridge, FileBridge & ThermalBridge)
 ├── package.json & vite.config.ts       # Build scripts & Vite configuration
 ├── .env.example                        # Server database path, CORS origins & ALLOWED_PRINTER_HOSTS template
 ├── capacitor.config.json               # Capacitor 7 Android wrapper configuration
 ├── INSTALL.md                          # Complete setup, LAN, VPS, APK, thermal printer & pairing QR guide
-├── SUGGESTIONS.md                      # Improvement & roadmap suggestions
+├── SUGGESTIONS.md                      # Improvement & roadmap suggestions summary
 ├── LICENSE                             # GNU General Public License v3.0 (GPL-3.0)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/                 # Bug report & feature request templates
@@ -203,7 +211,7 @@ Shop-Management-Pro/
 │       ├── build-apk.yml               # Automated GitHub Actions Android APK workflow
 │       └── ci.yml                      # Continuous integration check workflow (`npm ci --legacy-peer-deps`)
 └── docs/
-    ├── suggestion.md                   # Architecture reference notes
+    ├── suggestion.md                   # Complete architectural & commercial future roadmap
     └── screenshots/                    # 19 live application screenshots
 ```
 
@@ -211,7 +219,12 @@ Shop-Management-Pro/
 
 ## 🔑 First-Run Setup & Account Security
 
-When you launch **Shop Management Pro** for the first time, the **First-Run Setup Wizard** gives you two clear paths on Step 1:
+When you launch **Shop Management Pro** for the first time, the **First-Run Setup Wizard** guides you seamlessly through 4 steps:
+
+1. **Step 1 — Admin & Security:** Set Owner name, username (default `admin`), authentication mode (4-digit PIN, 6-digit PIN, or alphanumeric Password), and optional 2FA TOTP setup. Alternatively, choose **Connect to Existing Server** to link instantly to an existing store.
+2. **Step 2 — Language & Theme:** Select English / Bengali, Light / Dark mode, and Accent theme (Teal, Blue, Emerald, Purple, etc.) or restore a previous `.JSON` or `.ENC` vault backup file.
+3. **Step 3 — Store Identity:** Enter shop name, contact number, address, currency symbol (`৳`, `$`, `₹`, etc.), and logo.
+4. **Step 4 — Business Type & 1-Click Business Mode Presets:** Select your business category (Grocery, Mobile/Electronics, Pharmacy, Fashion, Hardware, Cosmetics, General) with automatic pre-loaded categories and units, plus 1-click **Quick Business Mode Presets** (Simple Shop, Electronics, Wholesale, All Features) tailored to your industry.
 
 1. **Create New Store (Offline / Local Setup):** Set your Owner name, username (default `admin`), and password or PIN. The Setup Wizard guides you through language, store identity, and business presets.
 2. **Connect to Existing Server (Direct Server Link):** Enter your self-hosted server URL or tap **Scan QR** to scan the **Pairing QR Code** from your main PC. Then sign in on the Lock Screen by typing your username and password/PIN (or 6-digit 2FA OTP).

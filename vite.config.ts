@@ -6,7 +6,7 @@ const rootDir = import.meta.dirname || '.';
 
 export default defineConfig(() => {
   return {
-    base: './',
+    base: '/',
     optimizeDeps: {
       noDiscovery: true,
       include: [],

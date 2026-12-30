@@ -753,7 +753,20 @@
             try {
               var swCheck = await fetch("/sw.js", { method: "HEAD", cache: "no-store" }).catch(function() { return null; });
               if (swCheck && swCheck.ok && (swCheck.headers.get("content-type") || "").indexOf("javascript") !== -1) {
-                var reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+                var hadController = Boolean(navigator.serviceWorker.controller);
+                var reloadingForSw = false;
+                navigator.serviceWorker.addEventListener("controllerchange", function() {
+                  if (!hadController || reloadingForSw) return;
+                  reloadingForSw = true;
+                  try {
+                    if (!sessionStorage.getItem("smp_sw_reloaded_v20")) {
+                      sessionStorage.setItem("smp_sw_reloaded_v20", "1");
+                      window.location.reload();
+                    }
+                  } catch (e) {}
+                });
+                var reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+                try { reg.update().catch(function() {}); } catch (e) {}
                 window.App._serviceWorkerReady = true;
                 window.App._swRegistration = reg;
               } else {
@@ -848,7 +861,10 @@
     })();
   </script>
   
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/css/01-core-base.css?v=25" />
+  <link rel="stylesheet" href="/css/02-layout-desktop.css?v=25" />
+  <link rel="stylesheet" href="/css/03-screen-components.css?v=25" />
+  <link rel="stylesheet" href="/css/04-print-thermal.css?v=25" />
   <script>
     document.addEventListener("DOMContentLoaded", function() {
       if (typeof updateLanguageUI === "function") {
@@ -859,18 +875,20 @@
 
 </head>
 <body>
+  <!-- Global Top Loading Progress Bar -->
+  <div id="smpGlobalLoadingBar" class="smp-loading-bar" role="progressbar" aria-label="Loading" aria-hidden="true"></div>
   <!-- Left Slide-Out Drawer & Backdrop -->
   <div id="drawerBackdrop" onclick="App.closeLeftDrawer()" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:99999; opacity:0; pointer-events:none; transition:opacity 0.3s ease;"></div>
-  <div id="leftDrawer" style="position:fixed; top:0; left:0; bottom:0; width:100%; max-width:360px; background:var(--bg-surface); z-index:100000; box-shadow:4px 0 24px rgba(0,0,0,0.18); transform:translateX(-100%); transition:transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); display:flex; flex-direction:column; overflow:hidden;">
+  <div id="leftDrawer" role="dialog" aria-modal="true" aria-label="Navigation Menu" style="position:fixed; top:0; left:0; bottom:0; width:100%; max-width:360px; background:var(--bg-surface); z-index:100000; box-shadow:4px 0 24px rgba(0,0,0,0.18); transform:translateX(-100%); transition:transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); display:flex; flex-direction:column; overflow:hidden;">
     <div style="padding:12px 16px; border-bottom:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; background:var(--bg-surface-alt);">
       <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="App.navigate('dashboard'); App.closeLeftDrawer();">
         <div id="drawerShopLogo" style="background:var(--primary); color:#fff; border-radius:6px; flex-shrink:0; display:flex; align-items:center; justify-content:center; width:34px; height:34px; font-size:13px; font-weight:800;">SMP</div>
         <div style="display:flex; flex-direction:column; min-width:0;">
-          <h3 id="drawerShopName" style="font-size:14px; font-weight:700; margin:0; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Store Management Pro</h3>
-          <span style="font-size:10.5px; color:var(--text-muted);">Navigation & Features</span>
+          <h3 id="drawerShopName" style="font-size:14px; font-weight:700; margin:0; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Shop Management Pro</h3>
+          <span style="font-size:11px; color:var(--text-muted);">Navigation & Features</span>
         </div>
       </div>
-      <button class="icon-btn" onclick="App.closeLeftDrawer()" style="width:34px; height:34px; cursor:pointer;" title="Close Menu"><span data-smp-icon="x" data-smp-size="16"></span></button>
+      <button type="button" class="icon-btn" onclick="App.closeLeftDrawer()" style="width:34px; height:34px; cursor:pointer;" title="Close Menu" aria-label="Close Menu"><span data-smp-icon="x" data-smp-size="16"></span></button>
     </div>
     <div id="leftDrawerContent" style="flex:1; overflow-y:auto; padding:0;" onclick="App.handleDrawerItemClick(event)"></div>
   </div>
@@ -885,7 +903,7 @@
           <span class="desktop-sidebar-brand-sub" data-en="Enterprise POS & ERP" data-bn="এন্টারপ্রাইজ পিওএস ও ইআরপি">Enterprise POS & ERP</span>
         </div>
       </div>
-      <button type="button" class="desktop-sidebar-toggle-btn" id="desktopSidebarToggleBtn" onclick="App.toggleDesktopSidebar()" title="Collapse / Expand Sidebar (Alt+S)">
+      <button type="button" class="desktop-sidebar-toggle-btn" id="desktopSidebarToggleBtn" onclick="App.toggleDesktopSidebar()" title="Collapse / Expand Sidebar (Alt+S)" aria-label="Collapse or Expand Sidebar">
         <span id="desktopSidebarToggleIcon" data-smp-icon="chevronLeft" data-smp-size="15"></span>
       </button>
     </div>
@@ -1123,7 +1141,14 @@
     </div>
 
     <div class="desktop-sidebar-footer">
-      <button type="button" class="desktop-sidebar-all-btn" onclick="App.openLeftDrawer()" title="All Modules">
+      <button type="button" class="smp-sidebar-mode-pill" id="desktopSidebarModeBtn" onclick="App.openModulesSettings()" title="Customize Active Modules" aria-label="Customize Active Modules">
+        <span style="display:inline-flex; align-items:center; gap:6px; min-width:0;">
+          <span data-smp-icon="sliders" data-smp-size="14"></span>
+          <span class="smp-sidebar-mode-pill-text" id="desktopSidebarModeLabel" data-en="Modules" data-bn="মডিউল">Modules</span>
+        </span>
+        <span class="smp-sidebar-mode-pill-tag" id="desktopSidebarModeBadge">Simple</span>
+      </button>
+      <button type="button" class="desktop-sidebar-all-btn" onclick="App.openLeftDrawer()" title="All Modules" aria-label="All Modules Directory">
         <span data-smp-icon="layoutGrid" data-smp-size="15"></span>
         <span class="desktop-sidebar-all-label" data-en="All Modules Directory" data-bn="সকল মডিউল ডিরেক্টরি">All Modules Directory</span>
       </button>
@@ -1185,7 +1210,7 @@
           <span class="desktop-header-kbd">Ctrl+K</span>
         </button>
 
-        <button type="button" class="desktop-header-pos-btn" onclick="App.navigate('sales')" title="Open POS Billing Terminal (F2)">
+        <button type="button" class="desktop-header-pos-btn" onclick="App.navigate('sales')" title="Open POS Billing Terminal" aria-label="Open POS Billing Terminal">
           <span data-smp-icon="cart" data-smp-size="15" style="display:inline-flex;"></span>
           <span data-en="+ New Sale (POS)" data-bn="+ নতুন বিক্রয় (POS)">+ New Sale (POS)</span>
         </button>
@@ -1194,22 +1219,22 @@
 
     <div class="header-actions">
       <!-- Universal Search Button -->
-      <button class="icon-btn" title="Global Search" onclick="App.openGlobalSearchModal()">
+      <button type="button" class="icon-btn" title="Global Search (Ctrl+K)" aria-label="Global Search" onclick="App.openGlobalSearchModal()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       </button>
 
       <!-- Global Force Sync / Full Resync Button -->
-      <button class="icon-btn" title="Sync & Refresh Database" onclick="App.runManualSyncNow()" style="position:relative;">
+      <button type="button" class="icon-btn" title="Sync & Refresh Database" aria-label="Sync and Refresh Database" onclick="App.runManualSyncNow()" style="position:relative;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: none;"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.63-5.19"/></svg>
       </button>
 
       <!-- Barcode / Camera Scanner -->
-      <button class="icon-btn" title="Scan Barcode (Camera)" onclick="App.openBarcodeModal()">
+      <button type="button" class="icon-btn" title="Scan Barcode (Camera)" aria-label="Scan Barcode with Camera" onclick="App.openBarcodeModal()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       </button>
 
       <!-- Held Carts Button -->
-      <button class="icon-btn" id="headerHeldCartsBtn" title="Held / Saved Carts" onclick="App.openHoldCartsModal()">
+      <button type="button" class="icon-btn" id="headerHeldCartsBtn" title="Held / Saved Carts" aria-label="Held and Saved Carts" onclick="App.openHoldCartsModal()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         <span class="counter-badge" id="headerHeldCartCount" style="display:none;">0</span>
       </button>
@@ -1217,38 +1242,38 @@
 
 
       <!-- Theme Switcher (Desktop Only) -->
-      <button class="icon-btn header-desktop-only" id="themeToggleBtn" title="Toggle Theme" onclick="App.toggleTheme()">
+      <button type="button" class="icon-btn header-desktop-only" id="themeToggleBtn" title="Toggle Theme" aria-label="Toggle Light or Dark Theme" onclick="App.toggleTheme()">
         <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
         </svg>
       </button>
 
       <!-- User Profile & Quick Switcher -->
-      <button class="badge-btn header-desktop-only" id="headerUserBtn" title="Active User Profile" onclick="App.openSwitchUserModal()" style="display:flex; align-items:center; gap:6px; background:var(--bg-surface-alt); border-color:var(--border-color); font-weight:700;">
+      <button type="button" class="badge-btn header-desktop-only" id="headerUserBtn" title="Active User Profile" aria-label="Active User Profile" onclick="App.openSwitchUserModal()" style="display:flex; align-items:center; gap:6px; background:var(--bg-surface-alt); border-color:var(--border-color); font-weight:700;">
         <span id="headerUserIcon" data-smp-icon="user" data-smp-size="15" style="display:inline-flex; color:var(--primary);"></span>
         <span id="headerUserName" style="max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
       </button>
 
       <!-- In-App PWA Install Button (Auto-shown when installable) -->
-      <button class="badge-btn header-desktop-only" id="headerPwaInstallBtn" title="Install App" onclick="App.triggerPwaInstall()" style="display:none; align-items:center; gap:5px; background:var(--primary-lt); border-color:var(--primary); color:var(--primary); font-weight:700;">
+      <button type="button" class="badge-btn header-desktop-only" id="headerPwaInstallBtn" title="Install App" aria-label="Install App" onclick="App.triggerPwaInstall()" style="display:none; align-items:center; gap:5px; background:var(--primary-lt); border-color:var(--primary); color:var(--primary); font-weight:700;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span data-i18n="install_app">Install App</span>
       </button>
 
       <!-- Language Toggle (Desktop Only) -->
-      <button class="badge-btn header-desktop-only" id="langToggleBtn" title="Switch Language" onclick="App.toggleLanguage()">
+      <button type="button" class="badge-btn header-desktop-only" id="langToggleBtn" title="Switch Language (Alt+L)" aria-label="Switch Language" onclick="App.toggleLanguage()">
         <span id="langDisplay">EN</span>
       </button>
 
 
       <!-- App Lock & Logout Button (Desktop Only) -->
-      <button class="badge-btn header-desktop-only" id="headerLockBtn" title="Logout & Lock App" data-i18n-title="logout_lock" onclick="App.logoutAndLock()" style="display:flex; align-items:center; gap:5px; background:var(--danger-lt); border-color:var(--danger); color:var(--danger); font-weight:700; cursor:pointer;">
+      <button type="button" class="badge-btn header-desktop-only" id="headerLockBtn" title="Logout & Lock App" aria-label="Logout and Lock App" data-i18n-title="logout_lock" onclick="App.logoutAndLock()" style="display:flex; align-items:center; gap:5px; background:var(--danger-lt); border-color:var(--danger); color:var(--danger); font-weight:700; cursor:pointer;">
         <span data-smp-icon="lock" data-smp-size="14" style="display:inline-flex;"></span>
         <span data-i18n="logout_lock">Logout & Lock</span>
       </button>
 
       <!-- Mobile Quick Menu Button -->
-      <button class="icon-btn header-mobile-menu-btn" id="headerMobileMenuBtn" title="More Options" onclick="App.toggleMobileHeaderMenu(event)">
+      <button type="button" class="icon-btn header-mobile-menu-btn" id="headerMobileMenuBtn" title="More Options" aria-label="More Options" onclick="App.toggleMobileHeaderMenu(event)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
       </button>
     </div>
@@ -1288,7 +1313,7 @@
           <div class="popover-item-sub" data-i18n="switch_user_sub">Switch account & login</div>
         </div>
       </button>
-      <button type="button" class="popover-item" onclick="App.navigate('recycle_bin'); App.closeMobileHeaderMenu();">
+      <button type="button" id="popoverRecycleBinBtn" data-module-key="recycle_bin" class="popover-item" onclick="App.navigate('recycle_bin'); App.closeMobileHeaderMenu();">
         <div class="popover-item-icon" data-smp-icon="trash" data-smp-size="16"></div>
         <div class="popover-item-content">
           <div class="popover-item-title" data-i18n="recycle_bin">Recycle Bin</div>
@@ -1413,13 +1438,13 @@
     </nav>
 
     <!-- Right Scroll Button -->
-    <button type="button" class="nav-scroll-btn nav-scroll-right" id="navScrollRightBtn" onclick="App.scrollNav('right')" title="Scroll Right">
+    <button type="button" class="nav-scroll-btn nav-scroll-right" id="navScrollRightBtn" onclick="App.scrollNav('right')" title="Scroll Right" aria-label="Scroll Navigation Right">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
     </button>
 
     <!-- Permanently Pinned All Features Button -->
     <div class="nav-pinned-more">
-      <button type="button" class="nav-pinned-btn" id="navPinnedMoreBtn" onclick="App.openLeftDrawer()" title="All Features & Modules (Alt+M)" data-i18n-title="nav_more_title">
+      <button type="button" class="nav-pinned-btn" id="navPinnedMoreBtn" onclick="App.openLeftDrawer()" title="All Features & Modules (Alt+M)" aria-label="All Features and Modules" data-i18n-title="nav_more_title">
         <span data-smp-icon="layoutGrid" data-smp-size="14" style="display:inline-flex;"></span>
         <span id="navPinnedMoreLabel" data-i18n="nav_all_features">All Features</span>
         <span class="nav-pinned-kbd">Alt+M</span>
@@ -1432,45 +1457,45 @@
   </main>
 
   <!-- Mobile Bottom Navigation Bar -->
-  <div class="mobile-bottom-nav">
-    <div class="mobile-nav-item active" id="mobNavDashboard" onclick="App.navigate('dashboard')">
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" class="mobile-nav-item active" id="mobNavDashboard" onclick="App.navigate('dashboard')" aria-label="Dashboard">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
       <span data-i18n="nav_dashboard">Dashboard</span>
-    </div>
-    <div class="mobile-nav-item" id="mobNavSales" onclick="App.navigate('sales')">
+    </button>
+    <button type="button" class="mobile-nav-item" id="mobNavSales" onclick="App.navigate('sales')" aria-label="Sales POS">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
       <span data-i18n="nav_sales">Sales POS</span>
-    </div>
-    <div class="mobile-nav-item" id="mobNavProducts" onclick="App.navigate('products')">
+    </button>
+    <button type="button" class="mobile-nav-item" id="mobNavProducts" onclick="App.navigate('products')" aria-label="Products">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
       <span data-i18n="nav_products">Products</span>
-    </div>
-    <div class="mobile-nav-item" id="mobNavDue" onclick="App.navigate('due')">
+    </button>
+    <button type="button" class="mobile-nav-item" id="mobNavDue" onclick="App.navigate('due')" aria-label="Due Book">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
       <span data-i18n="due_mgmt">Due Book</span>
-    </div>
-    <div class="mobile-nav-item" id="mobNavMore" onclick="App.openLeftDrawer()">
+    </button>
+    <button type="button" class="mobile-nav-item" id="mobNavMore" onclick="App.openLeftDrawer()" aria-label="All Features">
       <span data-smp-icon="layoutGrid" data-smp-size="20" style="display:inline-flex;"></span>
       <span data-i18n="nav_all_features">All Features</span>
-    </div>
+    </button>
 
-  </div>
+  </nav>
   <script>if(typeof window.hydrateStaticVectorIcons==="function")window.hydrateStaticVectorIcons();</script>
 
   <!-- Global Modal Container -->
-  <div class="modal-overlay" id="globalModal" onclick="if(event.target === this) App.closeModal();">
+  <div class="modal-overlay" id="globalModal" role="dialog" aria-modal="true" aria-label="Application Dialog" onclick="if(event.target === this) App.closeModal();">
     <div class="modal-card" id="modalContainer"></div>
   </div>
 
   <!-- Dedicated Action Confirmation Modal Overlay -->
-  <div class="modal-overlay" id="confirmModalOverlay" style="z-index: 200050;">
+  <div class="modal-overlay" id="confirmModalOverlay" role="alertdialog" aria-modal="true" aria-label="Action Confirmation" style="z-index: 200050;">
     <div class="modal-card" id="confirmModalCard" style="max-width:440px; width:92%; padding:0; border-radius:14px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(0,0,0,0.35);">
       <div id="confirmModalContent"></div>
     </div>
   </div>
 
   <!-- Toast Notification Container -->
-  <div id="toastContainer"></div>
+  <div id="toastContainer" aria-live="polite" aria-atomic="false"></div>
 
   <!-- Security Overlay - Full Screen App Lock -->
   <div id="pinLockScreen" class="pin-lock-overlay" style="display:none;"></div>
@@ -1483,9 +1508,20 @@
   <div id="printContainer" style="display:none;"></div>
 
 
-  <script src="/qr-lib.js"></script>
+  <script src="/qr-lib.js?v=25"></script>
 
-  <script src="/app-core.js"></script>
+  <script src="/js/01-core-db-i18n.js?v=25"></script>
+  <script src="/js/02-ui-helpers.js?v=25"></script>
+  <script src="/js/03-views-sales-inventory.js?v=25"></script>
+  <script src="/js/04-views-parties-cash.js?v=25"></script>
+  <script src="/js/05-views-reports-ledgers.js?v=25"></script>
+  <script src="/js/06-views-finance-tools.js?v=25"></script>
+  <script src="/js/07-views-admin-misc.js?v=25"></script>
+  <script src="/js/08-app-controller-core.js?v=25"></script>
+  <script src="/js/09-app-security-print-audit.js?v=25"></script>
+  <script src="/js/10-vouchers-expansion.js?v=25"></script>
+  <script src="/js/11-accounting-engine.js?v=25"></script>
+  <script src="/js/12-staff-erp-permissions.js?v=25"></script>
 <script type="module" src="/src/sql-sync-client.ts"></script>
 </body>
 </html>

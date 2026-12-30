@@ -24,8 +24,8 @@ Ideal if you run a single counter and want to use offline browser storage (`Inde
 
 1. Download or clone the repository from **[https://github.com/tufaful/Shop-Management-Pro](https://github.com/tufaful/Shop-Management-Pro)**.
 2. Run `npm install --legacy-peer-deps && npm run build`, then serve the generated `dist/` folder with any local static server (or run `npm start` and open `http://localhost:3000`).
-3. Note: The app shell is split across `index.html` and `public/` assets (`styles.css`, `qr-lib.js`, `app-core.js`, `icon.svg`, `manifest.webmanifest`, and `sw.js`), so opening a lone `index.html` file via `file://` will not load styles, scripts, or the offline Service Worker.
-4. The app launches in **English** by default (switch between English and Bengali anytime from the header toggle or `Alt + L`). Complete the **Setup Wizard** and start billing—once loaded, the Service Worker keeps the app working offline.
+3. Note: The app shell is split across `index.html` and `public/` modular assets (`public/css/01..04.css`, `public/js/01..12.js`, `qr-lib.js`, `icon.svg`, `manifest.webmanifest`, and `sw.js`), so opening a lone `index.html` file via `file://` will not load styles, scripts, or the offline Service Worker.
+4. The app launches in **English** by default (switch between English and Bengali anytime from the header toggle or `Alt + L`). Complete the **Setup Wizard** (with 1-click **Quick Business Mode Presets**) and start billing—once loaded, the Service Worker keeps the app working offline.
 
 > **Important:** Data stays inside that browser's local **IndexedDB**. Use **Backup & Restore → Encrypted Vault** regularly to save backups outside the browser.
 

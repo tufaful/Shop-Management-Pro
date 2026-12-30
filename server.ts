@@ -287,7 +287,13 @@ app.post('/api/auth/claim-setup', (req: Request, res: Response) => {
       initialOps?: unknown;
     };
 
-    if (!body?.owner?.username || !body.owner.credential || String(body.owner.credential).trim().length < 4) {
+    if (
+      !body?.owner ||
+      typeof body.owner.username !== 'string' ||
+      typeof body.owner.credential !== 'string' ||
+      !body.owner.username.trim() ||
+      body.owner.credential.trim().length < 4
+    ) {
       res.status(400).json({ error: 'Valid owner username and credential (minimum 4 characters) are required' });
       return;
     }
@@ -304,14 +310,17 @@ app.post('/api/auth/claim-setup', (req: Request, res: Response) => {
       isAuthenticatedOwner = true;
     }
 
+    const requestedOwnerRole = typeof body.owner.role === 'string' ? body.owner.role.trim().toLowerCase() : 'owner';
+    const safeOwnerRole = requestedOwnerRole === 'admin' ? 'admin' : 'owner';
+
     const ownerInput: ClaimUserInput = {
       userId: String(body.owner.userId || 'usr_owner_root').trim(),
-      username: String(body.owner.username).trim().toLowerCase(),
-      name: String(body.owner.name || 'Owner').trim(),
-      role: String(body.owner.role || 'owner').trim(),
+      username: body.owner.username.trim().toLowerCase(),
+      name: typeof body.owner.name === 'string' && body.owner.name.trim() ? body.owner.name.trim() : 'Owner',
+      role: safeOwnerRole,
       status: 'active',
-      credential: String(body.owner.credential).trim(),
-      totpSecret: body.owner.totpSecret ? String(body.owner.totpSecret) : undefined,
+      credential: body.owner.credential.trim(),
+      totpSecret: typeof body.owner.totpSecret === 'string' ? body.owner.totpSecret : undefined,
       twoFactorEnabled: Boolean(body.owner.twoFactorEnabled),
     };
 
@@ -381,8 +390,10 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
       return;
     }
 
-    const rateKey = `${req.ip || 'local'}:${userId || username}`;
-    if (!checkLoginRateLimit(rateKey)) {
+    const clientIp = req.ip || 'local';
+    const ipRateKey = `ip:${clientIp}`;
+    const rateKey = `${clientIp}:${userId || username}`;
+    if (!checkAndRecordLoginAttempt(ipRateKey, 60, 5 * 60 * 1000) || !checkLoginRateLimit(rateKey)) {
       res.status(429).json({ error: 'Too many failed login attempts. Please wait a few minutes.' });
       return;
     }
@@ -455,7 +466,15 @@ app.post('/api/auth/sync-users', requireAuth, (req: AuthRequest, res: Response) 
     };
 
     const u = body?.user;
-    if (!u || !u.userId || !u.username || !u.name) {
+    if (
+      !u ||
+      typeof u.userId !== 'string' ||
+      typeof u.username !== 'string' ||
+      typeof u.name !== 'string' ||
+      !u.userId.trim() ||
+      !u.username.trim() ||
+      !u.name.trim()
+    ) {
       res.status(400).json({ error: 'Invalid user payload' });
       return;
     }
@@ -813,6 +832,8 @@ async function startServer() {
     next();
   });
 
+  const STATIC_ASSET_EXT_RE = /\.(?:js|mjs|cjs|ts|tsx|css|map|json|webmanifest|svg|png|jpg|jpeg|gif|webp|ico|woff2?|ttf|eot)$/i;
+
   if (!isDev && fs.existsSync(distPath)) {
     app.use(
       express.static(distPath, {
@@ -821,7 +842,11 @@ async function startServer() {
       }),
     );
 
-    app.get('*', (_req: Request, res: Response) => {
+    app.get('*', (req: Request, res: Response) => {
+      if (req.path.startsWith('/assets/') || req.path.startsWith('/src/') || STATIC_ASSET_EXT_RE.test(req.path)) {
+        res.status(404).type('text/plain').send('Asset not found.');
+        return;
+      }
       if (fs.existsSync(indexPath)) {
         res.sendFile(indexPath);
       } else {
@@ -837,8 +862,26 @@ async function startServer() {
       },
       appType: 'spa',
     });
+    const publicDir = path.resolve(__dirname, 'public');
     // Serve public/ directly so newly created static files work when Vite watch is disabled
-    app.use(express.static(path.resolve(__dirname, 'public'), { index: false }));
+    app.use(express.static(publicDir, { index: false }));
+    // Never let Vite's SPA fallback return index.html (200 text/html) for stale production /assets/* bundles
+    // or missing nested JS/CSS files like /sales/app-core.js (causes "Unexpected token '<'")
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const reqPath = (req.path || '/');
+      if (reqPath.startsWith('/assets/')) {
+        res.status(404).type('text/plain').send('Asset not found.');
+        return;
+      }
+      if (STATIC_ASSET_EXT_RE.test(reqPath) && !reqPath.startsWith('/src/') && !reqPath.startsWith('/@') && !reqPath.startsWith('/node_modules/')) {
+        const candidate = path.resolve(publicDir, '.' + reqPath);
+        if (!candidate.startsWith(publicDir + path.sep) || !fs.existsSync(candidate)) {
+          res.status(404).type('text/plain').send('Asset not found.');
+          return;
+        }
+      }
+      next();
+    });
     app.use(vite.middlewares);
   }
 
